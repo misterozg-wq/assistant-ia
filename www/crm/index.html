@@ -209,6 +209,9 @@ const LKEY='crmgpc_data', CFG_ID='crmgpc_clientId', DEFAULT_CID='a97b0a70-9408-4
 const cfgId=()=>localStorage.getItem(CFG_ID)||DEFAULT_CID;
 const REDIR=()=>location.origin+location.pathname.replace(/index\.html$/,'');
 const ROOT='CRM_GPC', FILE=ROOT+'/crm-data.json';
+/* Collaborateurs (comptes Microsoft extérieurs invités sur le OneDrive pro de GPC) : connexion via le locataire GPC + dossier CRM_GPC fixe */
+const GPC_TENANT='https://login.microsoftonline.com/gpcassurances.com', GPC_SHARE={d:'b!4aYdMCyzOUyAYUuO6WSdtLCpjtFnntxLoqy93XBm3ZrAATeJcmIPQrjtpf9R5A5u',f:'01UFU6LDNHHDT6LULSIZB2FUBNHTNP76ST'};
+const AUTH=()=>localStorage.getItem('crmgpc_auth')||'https://login.microsoftonline.com/common';
 let SCOPES=['User.Read','Files.ReadWrite'];
 const empty=()=>({clients:[],contrats:[],sinistres:[],taches:[],deleted:{},v:1});
 let D=empty(), MODE='local', ETAG=null, saveT=null, saving=false, pending=false;
@@ -245,13 +248,15 @@ function setNiveau(e,l){const u=ACCES.utilisateurs.find(x=>x.email===e);if(u){u.
 async function initMsal(){
  const cid=cfgId();if(!cid||!location.protocol.startsWith('http'))return false;
  if(!window.msal) await loadScript(['https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js','https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js']);
- msalApp=new msal.PublicClientApplication({auth:{clientId:cid,authority:'https://login.microsoftonline.com/common',redirectUri:REDIR()},cache:{cacheLocation:'localStorage'}});
+ msalApp=new msal.PublicClientApplication({auth:{clientId:cid,authority:AUTH(),redirectUri:REDIR()},cache:{cacheLocation:'localStorage'}});
  if(msalApp.initialize) await msalApp.initialize();
  const r=await msalApp.handleRedirectPromise();
  account=r?r.account:(msalApp.getAllAccounts()[0]||null);
  return !!account;
 }
 async function login(){if(!location.protocol.startsWith('http'))return alert("La connexion OneDrive nécessite que la page soit ouverte depuis une adresse web (https://… ou http://localhost), pas en double-cliquant sur le fichier. Voir Paramètres.");try{if(!msalApp)await initMsal();if(!msalApp)return alert('Renseignez d\'abord l\'ID d\'application.');await msalApp.loginRedirect({scopes:SCOPES,prompt:'select_account'})}catch(e){alert('Connexion impossible : '+e.message)}}
+async function loginCollab(){if(!location.protocol.startsWith('http'))return alert('Ouvrez le CRM depuis son adresse web.');try{Object.keys(localStorage).filter(k=>/login\.windows\.net|^msal\./i.test(k)).forEach(k=>localStorage.removeItem(k));localStorage.setItem('crmgpc_auth',GPC_TENANT);localStorage.setItem('crmgpc_share',JSON.stringify(GPC_SHARE));SCOPES=['User.Read','Files.ReadWrite.All'];msalApp=null;await initMsal();await msalApp.loginRedirect({scopes:SCOPES,prompt:'select_account'})}catch(e){alert('Connexion impossible : '+e.message)}}
+function quitCollab(){localStorage.removeItem('crmgpc_auth');localStorage.removeItem('crmgpc_share')}
 async function logout(){if(msalApp&&account)await msalApp.logoutRedirect({account})}
 async function token(){if(localStorage.getItem('crmgpc_share'))SCOPES=['User.Read','Files.ReadWrite.All'];try{return (await msalApp.acquireTokenSilent({scopes:SCOPES,account})).accessToken}catch(e){await msalApp.acquireTokenRedirect({scopes:SCOPES,account})}}
 async function G(path,opt={}){const t=await token();return fetch(path.startsWith('http')?path:'https://graph.microsoft.com/v1.0'+path,{...opt,headers:{Authorization:'Bearer '+t,...(opt.headers||{})}})}
@@ -261,6 +266,7 @@ function merge(a,b){const out=empty();out.deleted={...(a.deleted||{}),...(b.dele
 
 let LOADED=false;
 async function loadRemote(){
+ if(!SHARE&&localStorage.getItem('crmgpc_auth')){try{SHARE=JSON.parse(localStorage.getItem('crmgpc_share')||'null')||GPC_SHARE}catch(e){SHARE=GPC_SHARE}}
  setSync('load');let m;
  for(let i=0;i<4;i++){m=await G(`${P(FILE)}?t=${Date.now()}`);console.log('[CRM] chargement OneDrive',m.status);if(m.ok)break;await new Promise(r=>setTimeout(r,1200*(i+1)))}
  if(m.status===404&&!SHARE){let sh=null;try{sh=JSON.parse(localStorage.getItem('crmgpc_share')||'null')}catch(e){}
@@ -547,9 +553,9 @@ function accesCard(){const sel=(e,l)=>`<select onchange="setNiveau('${esc(e)}',t
  ${ACCES.utilisateurs.map(u=>`<tr><td>${esc(u.email)}</td><td>${esc(u.nom||'')}</td><td>${sel(u.email,u.niveau)}</td><td class="right"><button class="btn s d" onclick="delAcces('${esc(u.email)}')">✕</button></td></tr>`).join('')}</table></div>
  <div class="row" style="margin-top:10px"><input id="ac_e" placeholder="email@exemple.com" style="width:auto;flex:1"><input id="ac_n" placeholder="Nom" style="width:auto"><select id="ac_l" style="width:auto"><option value="gestion">Gestionnaire</option><option value="lecture">Consultation</option><option value="admin">Administrateur</option></select><button class="btn p" onclick="addAcces()">Ajouter</button></div></div>`}
 V.parametres=()=>{const cid=cfgId();const url=REDIR();const httpOK=location.protocol.startsWith('http');
- if(MODE==='onedrive'&&ROLE!=='admin')return `<h2>Paramètres</h2><div class="card"><p>Connecté : <b>${esc(account.username)}</b> — niveau <b>${NIVEAUX[ROLE]}</b>${SHARE?' (dossier CRM_GPC partagé)':''}</p><button class="btn" onclick="localStorage.removeItem('crmgpc_share');logout()">Se déconnecter</button></div>`;
+ if(MODE==='onedrive'&&ROLE!=='admin')return `<h2>Paramètres</h2><div class="card"><p>Connecté : <b>${esc(account.username)}</b> — niveau <b>${NIVEAUX[ROLE]}</b>${SHARE?' (dossier CRM_GPC partagé)':''}</p><button class="btn" onclick="localStorage.removeItem('crmgpc_share');quitCollab();logout()">Se déconnecter</button></div>`;
  return `<h2>Paramètres — stockage OneDrive</h2>${MODE==='onedrive'?accesCard():''}
- <div class="card"><h3>État</h3>${MODE==='onedrive'?`<p>✅ Connecté à OneDrive : <b>${esc(account.username)}</b><br>Fichier : <code>OneDrive › ${FILE}</code> · Pièces jointes : <code>OneDrive › ${ROOT}/Pieces_jointes</code></p><button class="btn" onclick="logout()">Se déconnecter</button>`:`<p>💾 Mode local (navigateur). ${D.clients.length} client(s) en local.</p>${cid?`<button class="btn p" onclick="login()">Se connecter avec gpc@gpcassurances.com</button>`:''}`}</div>
+ <div class="card"><h3>État</h3>${MODE==='onedrive'?`<p>✅ Connecté à OneDrive : <b>${esc(account.username)}</b><br>Fichier : <code>OneDrive › ${FILE}</code> · Pièces jointes : <code>OneDrive › ${ROOT}/Pieces_jointes</code></p><button class="btn" onclick="quitCollab();logout()">Se déconnecter</button>`:`<p>💾 Mode local (navigateur). ${D.clients.length} client(s) en local.</p>${cid?`<button class="btn p" onclick="quitCollab();login()">Se connecter avec gpc@gpcassurances.com</button> <button class="btn p" onclick="loginCollab()">Connexion collaborateur</button><p class="muted" style="margin-top:8px">Collaborateur : cliquez sur « Connexion collaborateur » et connectez-vous avec le compte Microsoft auquel le dossier CRM_GPC a été partagé.</p>`:''}`}</div>
  <div class="card"><h3>ID d'application Microsoft (à faire une seule fois)</h3>
  <div class="row"><input id="cid" value="${esc(cid)}" placeholder="ex : 1a2b3c4d-…" style="max-width:420px"><button class="btn p" onclick="localStorage.setItem('${CFG_ID}',$('#cid').value.trim());location.reload()">Enregistrer</button></div>
  <ol style="margin-top:14px"><li>Allez sur <a href="https://entra.microsoft.com" target="_blank">entra.microsoft.com</a> (ou portal.azure.com) connecté avec <b>gpc@gpcassurances.com</b>.</li>
