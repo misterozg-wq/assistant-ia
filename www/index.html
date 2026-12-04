@@ -2,707 +2,600 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Assistant IA</title>
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Assistant IA">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#181b22">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM GPC</title>
 <style>
-  :root { --bg:#0f1115; --panel:#181b22; --line:#2a2f3a; --txt:#e8eaef; --mut:#8b93a3; --acc:#4f8cff; --usr:#2b5cd6; --ok:#2fbf71; --ko:#e5534b; }
-  * { box-sizing:border-box; }
-  html,body { margin:0; height:100%; background:var(--bg); color:var(--txt); font:16px/1.45 system-ui,-apple-system,Roboto,sans-serif; }
-  #app { display:flex; flex-direction:column; height:100%; padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }
-  header { display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--line); background:var(--panel); }
-  header h1 { font-size:17px; margin:0; flex:1; }
-  #status { font-size:12px; color:var(--mut); }
-  button { background:var(--line); color:var(--txt); border:0; border-radius:10px; padding:8px 12px; font-size:15px; }
-  button.primary { background:var(--acc); color:#fff; }
-  #chat { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:10px; }
-  .msg { max-width:88%; padding:10px 12px; border-radius:14px; white-space:pre-wrap; word-wrap:break-word; }
-  .user { align-self:flex-end; background:var(--usr); color:#fff; border-bottom-right-radius:4px; }
-  .bot { align-self:flex-start; background:var(--panel); border:1px solid var(--line); border-bottom-left-radius:4px; }
-  .bot pre { background:#0a0c10; padding:8px; border-radius:8px; overflow-x:auto; white-space:pre; }
-  .tag { display:block; font-size:11px; color:var(--mut); margin-top:6px; }
-  .sys { align-self:center; font-size:12px; color:var(--mut); text-align:center; }
-  footer { display:flex; gap:8px; padding:10px; border-top:1px solid var(--line); background:var(--panel); }
-  textarea { flex:1; resize:none; background:var(--bg); color:var(--txt); border:1px solid var(--line); border-radius:12px; padding:10px; font:inherit; max-height:140px; }
-  #settings { position:fixed; inset:0; background:var(--bg); overflow-y:auto; padding:16px; padding-top:calc(16px + env(safe-area-inset-top)); display:none; }
-  #settings.open { display:block; }
-  .prov { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
-  .prov .row { display:flex; align-items:center; gap:8px; }
-  .prov .name { flex:1; font-weight:600; }
-  .prov input[type=text], .prov input[type=password], #sysPrompt { width:100%; margin-top:8px; background:var(--bg); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; font-size:14px; }
-  .hint { font-size:12px; color:var(--mut); margin-top:6px; }
-  .hint a { color:var(--acc); }
-  .dot { width:10px; height:10px; border-radius:50%; background:var(--mut); }
-  .mem { display:flex; gap:8px; align-items:flex-start; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; }
-  .mem span { flex:1; } .mem small { color:var(--mut); }
-  #btnMic.on { background:var(--ko); color:#fff; }
-  .say { background:none; padding:0 0 0 8px; font-size:13px; color:var(--mut); }
-  #attBar { display:none; gap:6px; padding:6px 10px 0; flex-wrap:wrap; background:var(--panel); }
-  #attBar.on { display:flex; }
-  .chip { display:flex; align-items:center; gap:4px; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:3px 6px; font-size:12px; max-width:48%; }
-  .chip img { width:40px; height:40px; object-fit:cover; border-radius:6px; }
-  .chip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .chip button { padding:2px 6px; font-size:12px; }
-  .att { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px; }
-  .att img { max-width:160px; max-height:160px; border-radius:8px; }
-  .att .f { font-size:12px; background:rgba(0,0,0,.2); border-radius:6px; padding:2px 6px; }
-  #attMenu { position:fixed; bottom:calc(70px + env(safe-area-inset-bottom)); left:10px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:6px; display:none; flex-direction:column; gap:6px; z-index:5; }
-  #attMenu.on { display:flex; }
-  .gen { margin-top:8px; border:1px solid var(--line); border-radius:10px; padding:8px; background:var(--bg); }
-  .gen img { width:100%; border-radius:8px; display:block; min-height:120px; background:#0a0c10; }
-  .gen .t { font-weight:600; margin-bottom:6px; }
-  .gen .pv { font-size:13px; color:var(--mut); max-height:90px; overflow:hidden; white-space:pre-wrap; }
-  .gen .acts { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
-  .gen .acts button { font-size:13px; padding:6px 10px; }
-  .dot.ok { background:var(--ok); } .dot.ko { background:var(--ko); }
+:root{--bg:#f3f5f9;--side:#14213d;--side2:#1d2f55;--acc:#2563eb;--acc2:#1d4ed8;--txt:#1e293b;--mut:#64748b;--line:#e2e8f0;--card:#fff;--ok:#16a34a;--warn:#d97706;--bad:#dc2626}
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,system-ui,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+a{color:var(--acc);text-decoration:none}
+#app{display:flex;min-height:100vh}
+#side{width:220px;background:var(--side);color:#cbd5e1;flex-shrink:0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+#side h1{font-size:18px;color:#fff;margin:0;padding:18px 18px 14px;border-bottom:1px solid var(--side2)}
+#side nav a{display:flex;gap:10px;align-items:center;color:#cbd5e1;padding:11px 18px;border-left:3px solid transparent}
+#side nav a:hover{background:var(--side2);color:#fff}#side nav a.on{background:var(--side2);color:#fff;border-left-color:#60a5fa}
+#side .foot{margin-top:auto;padding:14px 18px;font-size:12px;border-top:1px solid var(--side2)}
+#wrap{flex:1;min-width:0;display:flex;flex-direction:column}
+#top{background:#fff;border-bottom:1px solid var(--line);padding:10px 22px;display:flex;gap:14px;align-items:center;position:sticky;top:0;z-index:20}
+#search{position:relative;flex:1;max-width:620px}
+#search input{width:100%;padding:10px 14px 10px 36px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#f8fafc}
+#search:before{content:"🔍";position:absolute;left:11px;top:9px;font-size:14px;opacity:.6}
+#sres{position:absolute;top:44px;left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px #0002;max-height:440px;overflow:auto;display:none}
+#sres div{padding:9px 14px;border-bottom:1px solid #f1f5f9;cursor:pointer}#sres div:hover,#sres div.sel{background:#eff6ff}
+#sres small{color:var(--mut)}
+#sync{font-size:12px;color:var(--mut);white-space:nowrap}
+#main{padding:22px;max-width:1400px;width:100%}
+.btn{border:1px solid var(--line);background:#fff;color:var(--txt);padding:8px 13px;border-radius:7px;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:#94a3b8}.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}.btn.p:hover{background:var(--acc2)}
+.btn.d{color:var(--bad)}.btn.s{padding:4px 8px;font-size:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+h2{margin:0 0 16px;font-size:21px}h3{margin:0 0 12px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}.kpi b{display:block;font-size:22px;margin-top:4px}.kpi span{color:var(--mut);font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600;background:#f8fafc;position:sticky;top:0}
+tr.clk{cursor:pointer}tr.clk:hover td{background:#f8fafc}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.bdg{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;background:#e2e8f0;color:#334155}
+.b-ok{background:#dcfce7;color:#166534}.b-warn{background:#fef3c7;color:#92400e}.b-bad{background:#fee2e2;color:#991b1b}.b-info{background:#dbeafe;color:#1e40af}
+.cp{cursor:pointer;border-bottom:1px dashed #cbd5e1}.cp:hover{background:#eff6ff;border-bottom-color:var(--acc)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 18px}
+.fld{padding:8px 0;border-bottom:1px solid #f1f5f9;display:flex;gap:8px;align-items:baseline}
+.fld label{color:var(--mut);font-size:12px;width:120px;flex-shrink:0}.fld .v{flex:1;word-break:break-word}
+.ic{cursor:pointer;opacity:.5;font-size:13px;border:none;background:none;padding:0 2px}.ic:hover{opacity:1}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap}
+.tabs a{padding:9px 14px;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px}.tabs a.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;width:100%;background:#fff}
+textarea{min-height:80px;resize:vertical}
+.filt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.filt>*{width:auto;min-width:150px}
+#modal{position:fixed;inset:0;background:#0f172a80;display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:40px 10px}
+#modal .box{background:#fff;border-radius:12px;width:min(860px,100%);padding:22px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.form .full{grid-column:1/-1}
+.form label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:99;max-width:90vw}
+.drop{border:2px dashed #94a3b8;border-radius:10px;padding:26px;text-align:center;color:var(--mut);cursor:pointer;margin-bottom:14px}
+.drop.ov{border-color:var(--acc);background:#eff6ff;color:var(--acc)}
+.bar{height:10px;background:#dbeafe;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.banner{background:#fef3c7;border:1px solid #fcd34d;padding:10px 14px;border-radius:8px;margin-bottom:16px}
+.muted{color:var(--mut)}.right{text-align:right}.nowrap{white-space:nowrap}
+.jr{border-left:3px solid #bfdbfe;padding:6px 12px;margin:8px 0}.jr small{color:var(--mut)}
+code{background:#f1f5f9;padding:1px 5px;border-radius:4px}
+ol li{margin-bottom:6px}
 </style>
 </head>
 <body>
 <div id="app">
-  <header>
-    <select id="profile" style="flex:1;background:var(--panel);color:var(--txt);border:0;font-size:17px;font-weight:600;min-width:0"></select>
-    <span id="status"></span>
-    <button id="btnVoice" data-i18n-title="t_voice">🔇</button>
-    <button id="btnNew" data-i18n-title="t_new">＋</button>
-    <button id="btnSettings" data-i18n-title="t_settings">⚙</button>
-  </header>
-  <div id="chat"></div>
-  <div id="attBar"></div>
-  <div id="attMenu"><button id="attCam" data-i18n="att_photo"></button><button id="attFile" data-i18n="att_file"></button></div>
-  <input type="file" id="fileCam" accept="image/*" capture="environment" style="display:none">
-  <input type="file" id="fileAny" accept="image/*,.pdf,.docx,.txt,.csv,.md,.json,.xml,.html,.htm,.rtf,text/*" multiple style="display:none">
-  <footer>
-    <button id="btnAtt" data-i18n-title="attach">📎</button>
-    <textarea id="input" rows="1" data-i18n-ph="ph"></textarea>
-    <button id="btnMic" data-i18n-title="t_mic">🎤</button>
-    <button id="btnSend" class="primary">➤</button>
-  </footer>
+ <aside id="side">
+  <h1>CRM GPC</h1>
+  <nav>
+   <a href="#/dashboard" data-n="dashboard">📊 Tableau de bord</a>
+   <a href="#/clients" data-n="clients">👥 Clients</a>
+   <a href="#/contrats" data-n="contrats">📄 Contrats</a>
+   <a href="#/sinistres" data-n="sinistres">⚠️ Sinistres</a>
+   <a href="#/taches" data-n="taches">✅ Tâches & échéances</a>
+   <a href="#/import" data-n="import">⇅ Import / Export</a>
+   <a href="#/parametres" data-n="parametres">⚙️ Paramètres</a>
+  </nav>
+  <div class="foot" id="acct">—</div>
+ </aside>
+ <div id="wrap">
+  <div id="top">
+   <div id="search"><input id="q" placeholder="Rechercher : nom, n° de contrat, référence, n° sinistre, SIRET, téléphone, email…" autocomplete="off"><div id="sres"></div></div>
+   <button class="btn" onclick="depotGlobal()">📥 Déposer un document</button>
+   <button class="btn p" onclick="editClient()">+ Client</button>
+   <span id="sync"></span>
+  </div>
+  <main id="main"></main>
+ </div>
 </div>
-
-<div id="settings">
-  <div style="display:flex;align-items:center;margin-bottom:12px">
-    <h2 style="flex:1;margin:0;font-size:19px" data-i18n="settings"></h2>
-    <button id="btnClose" class="primary">OK</button>
-  </div>
-  <div class="prov">
-    <div class="name" data-i18n="lang_t"></div>
-    <select id="langSel" style="width:100%;margin-top:8px;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:15px"></select>
-  </div>
-  <p class="hint" data-i18n="set_hint"></p>
-  <div id="provList"></div>
-  <div class="prov">
-    <div class="name" id="instrTitle"></div>
-    <textarea id="sysPrompt" rows="10"></textarea>
-    <button id="btnPromptReset" style="margin-top:8px" data-i18n="instr_reset"></button>
-  </div>
-  <div class="prov">
-    <div class="name" data-i18n="voice_t"></div>
-    <div class="row"><select id="ttsVoice" style="flex:1;margin-top:8px;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:14px"></select><button id="ttsTest" style="margin-top:8px" data-i18n="test"></button></div>
-    <div class="hint" data-i18n="voice_hint2"></div>
-  </div>
-  <div class="prov">
-    <div class="name" data-i18n="mem_t"></div>
-    <div class="hint" data-i18n="mem_hint"></div>
-    <div id="memList"></div>
-    <div class="row"><input type="text" id="memNew" data-i18n-ph="mem_ph"><button id="memAdd" style="margin-top:8px">＋</button></div>
-    <button id="memClear" style="margin-top:8px" data-i18n="mem_clear"></button>
-  </div>
-  <button id="btnReset" data-i18n="quota_reset"></button>
-</div>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
 
 <script>
-// ---------- Fournisseurs (tous via une API compatible OpenAI) ----------
-const DEFAULT_PROVIDERS = [
-  { id:'pollinations', name:'Pollinations', url:'https://text.pollinations.ai/openai', urlKeyed:'https://gen.pollinations.ai/v1/chat/completions', model:'openai', enabled:true, noKey:true,
-    help:'h_poll', link:'https://enter.pollinations.ai' },
-  { id:'deepseek_officiel', name:'DeepSeek', url:'https://api.deepseek.com/chat/completions', model:'deepseek-chat', enabled:true, help:'h_or', link:'https://platform.deepseek.com/api_keys' },
-  { id:'llm7', name:'LLM7.io', url:'https://api.llm7.io/v1/chat/completions', model:'default', enabled:true, noKey:true, anonKey:'unused',
-    help:'h_llm7', link:'https://token.llm7.io' },
-  { id:'cohere', name:'Cohere', url:'https://api.cohere.ai/compatibility/v1/chat/completions', model:'command-a-03-2025', enabled:true,
-    help:'h_coh', link:'https://dashboard.cohere.com/api-keys' },
-  { id:'nvidia', name:'NVIDIA NIM', url:'https://integrate.api.nvidia.com/v1/chat/completions', model:'openai/gpt-oss-120b', enabled:true,
-    help:'h_nv', link:'https://build.nvidia.com' },
-];
-const DEFAULT_SYSTEM = "Tu es un assistant expert des smartphones (Android et iPhone) : réglages, applications, dépannage, sécurité, batterie, sauvegarde, transfert de données, réseaux et Wi-Fi. Réponds en français, de façon claire et concise, avec des étapes numérotées quand c'est utile. Pour les autres sujets, réponds aussi de ton mieux.";
+/* ================= UTILITAIRES ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const digits=s=>String(s??'').replace(/\D/g,'');
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const fr=d=>{if(!d)return'';const x=d instanceof Date?d:new Date(d+'T00:00');return isNaN(x)?String(d):x.toLocaleDateString('fr-FR')};
+const iso=d=>{const x=new Date(d);return isNaN(x)?'':x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const num=v=>{if(v===''||v==null)return 0;const n=parseFloat(String(v).replace(/\s/g,'').replace('€','').replace(',','.'));return isNaN(n)?0:n};
+const eur=v=>(v===''||v==null)?'':num(v).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
+async function copyText(t){t=String(t??'');try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}toast('Copié : '+(t.length>50?t.slice(0,50)+'…':t))}
+const cp=(v,disp)=>v===''||v==null?'<span class="muted">—</span>':`<span class="cp" data-copy="${esc(v)}" title="Cliquer pour copier">${esc(disp??v)}</span>`;
+document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(c){e.stopPropagation();copyText(c.dataset.copy)}},true);
+function loadScript(urls){return new Promise((res,rej)=>{const tryN=i=>{if(i>=urls.length)return rej(new Error('Chargement impossible : '+urls[0]));const s=document.createElement('script');s.src=urls[i];s.onload=res;s.onerror=()=>{s.remove();tryN(i+1)};document.head.appendChild(s)};tryN(0)})}
 
-// ---------- Stockage ----------
-const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+/* ================= LISTES DE RÉFÉRENCE ================= */
+const COMPAGNIES=['Abeille Vie','AIG','Airbag','Allianz','AMI3F','April','AREAS','Assurmax','AXA','BHL Développement (Accelerant)','Ergo','Generali','Kereis','Leader','Luxior','Malakoff Humanis','MALJ','Matrisk','Maxance','MMA','Solly Azar','Spring','Swiss Life','Tetris'];
+const BRANCHES=['Santé','Prévoyance','Multirisque professionnelle (MRP)','RC Professionnelle','RC Décennale','Dommage ouvrage','Habitation','Auto','Flotte auto','Auto entreprise','Emprunteur','Épargne / Retraite','Protection juridique','Autre'];
+const ST_CT=['En cours','Devis','En attente','Suspendu','Résilié','Sans effet'];
+const ST_SIN=['Ouvert','En expertise','En attente de pièces','Réglé','Clos','Refusé'];
 
-// ---------- Langues ----------
-const I18N = {"fr": {"name": "Français", "bcp": "fr-FR", "ask": "Posez votre question.", "ph": "Votre question…", "t_voice": "Lecture automatique des réponses", "t_new": "Nouvelle conversation", "t_settings": "Réglages", "t_mic": "Parler", "settings": "Réglages", "set_hint": "Les IA sont essayées dans l'ordre ci-dessous. Si l'une atteint sa limite (quota, erreur, clé invalide), l'app bascule automatiquement sur la suivante. Les clés restent stockées uniquement sur cet appareil.", "instr": "Instructions du profil « {p} »", "instr_reset": "↺ Instructions par défaut", "voice_t": "🔊 Voix de lecture", "test": "▶ Tester", "voice_hint": "Les voix « Naturelle » sont plus réalistes (connexion internet requise). En cas de problème, la voix du téléphone prend le relais.", "mem_t": "🧠 Mémoire de l'assistant", "mem_hint": "Informations et tâches retenues, communes à tous les profils, stockées uniquement sur cet appareil. L'assistant les ajoute tout seul ; vous pouvez aussi lui dire « retiens que… » ou « oublie… ».", "mem_ph": "Ajouter une information…", "mem_clear": "Tout effacer", "mem_empty": "Mémoire vide.", "mem_confirm": "Effacer toute la mémoire ?", "quota_reset": "Réinitialiser l'état des quotas", "lang_t": "🌍 Langue", "key": "Clé API", "key_opt": "Clé API (facultative)", "model": "Modèle", "model_def": "Modèle par défaut", "paused": "En pause jusqu’à", "r_limit": "limite atteinte", "r_credit": "crédit épuisé", "r_key": "clé refusée", "r_down": "service indisponible", "r_net": "erreur réseau", "r_404": "modèle introuvable", "r_err": "erreur", "r_empty": "réponse vide", "switch": "bascule", "no_ai": "Aucune IA activée. Ouvrez ⚙ Réglages.", "all_fail": "Toutes les IA ont échoué :", "memo": "🧠 Mémorisé :", "forgot": "🧠 Oublié :", "auto_on": "Lecture automatique des réponses activée.", "auto_off": "Lecture automatique désactivée.", "online_fail": "Voix naturelle indisponible pour le moment : voix du téléphone utilisée.", "tts_fail": "Lecture vocale impossible :", "tts_sample": "Bonjour, je suis votre assistant. Voici à quoi ressemble ma voix.", "listen": "🔊 Écouter", "sr_unavail": "reconnaissance vocale indisponible : installez ou activez l'application Google sur le téléphone", "mic_denied": "autorisation du micro refusée (Paramètres › Applications › Assistant IA › Autorisations)", "mic_br_denied": "autorisation refusée par le navigateur", "sr_none": "Reconnaissance vocale non disponible ici. Utilisez le micro 🎤 de votre clavier.", "mic": "Micro :", "speak_prompt": "Parlez…", "v_f": "femme", "v_m": "homme", "v_n": "neutre", "v_deep": "homme, grave", "v_dev": "Voix du téléphone (hors ligne)", "natural": "Naturelle", "p_gen": "🌐 Généraliste", "p_law": "⚖️ Droit & assurances", "p_phone": "📱 Smartphone", "h_poll": "Clé de l'app intégrée : rien à saisir. Votre propre clé (facultative) : {l}", "h_or": "Clé gratuite : {l} — « openrouter/free » choisit automatiquement un modèle gratuit.", "h_llm7": "Fonctionne sans clé. Clé gratuite facultative (limites plus hautes) : {l}", "h_coh": "Clé d'essai gratuite, sans carte : {l} — usage non commercial.", "h_nv": "Clé gratuite (vérification par SMS) : {l}", "attach": "Joindre", "att_photo": "📷 Prendre une photo", "att_file": "🖼️ Image ou fichier", "att_default": "Analyse ce contenu.", "att_unsupported": "Format non pris en charge :", "att_fail": "Impossible de lire le fichier :", "att_no_vision": "Aucune IA disponible ne sait analyser les images pour le moment. Réessayez plus tard.", "att_trunc": "(document tronqué)", "att_too_big": "Fichier trop volumineux (25 Mo max) :", "dl": "⬇️ Télécharger", "share": "🔗 Partager le lien", "copied": "Lien copié.", "pdf": "📄 PDF", "word": "📝 Word", "saved": "Fichier prêt :", "gen_fail": "Création du fichier impossible :", "img_loading": "Création de l’image…", "voice_auto": "Automatique (meilleure voix disponible)", "voice_hint2": "Voix installées sur cet appareil. Pour une voix plus naturelle : sur PC, utilisez Microsoft Edge (voix « Natural ») ; sur Android, Paramètres › Synthèse vocale › moteur Google › installez la voix française haute qualité."}, "en": {"name": "English", "bcp": "en-US", "ask": "Ask your question.", "ph": "Your question…", "t_voice": "Read answers aloud", "t_new": "New conversation", "t_settings": "Settings", "t_mic": "Speak", "settings": "Settings", "set_hint": "The AIs are tried in the order below. If one reaches its limit (quota, error, invalid key), the app automatically switches to the next one. Keys are stored only on this device.", "instr": "Instructions for profile “{p}”", "instr_reset": "↺ Default instructions", "voice_t": "🔊 Reading voice", "test": "▶ Test", "voice_hint": "“Natural” voices are more realistic (internet connection required). If there is a problem, the phone voice takes over.", "mem_t": "🧠 Assistant's memory", "mem_hint": "Facts and tasks remembered, shared by all profiles, stored only on this device. The assistant adds them by itself; you can also say “remember that…” or “forget…”.", "mem_ph": "Add a piece of information…", "mem_clear": "Clear all", "mem_empty": "Memory is empty.", "mem_confirm": "Clear the whole memory?", "quota_reset": "Reset quota status", "lang_t": "🌍 Language", "key": "API key", "key_opt": "API key (optional)", "model": "Model", "model_def": "Default model", "paused": "Paused until", "r_limit": "limit reached", "r_credit": "credit exhausted", "r_key": "key rejected", "r_down": "service unavailable", "r_net": "network error", "r_404": "model not found", "r_err": "error", "r_empty": "empty answer", "switch": "switching", "no_ai": "No AI enabled. Open ⚙ Settings.", "all_fail": "All AIs failed:", "memo": "🧠 Remembered:", "forgot": "🧠 Forgotten:", "auto_on": "Answers will be read aloud.", "auto_off": "Read-aloud turned off.", "online_fail": "Natural voice unavailable for now: using the phone voice.", "tts_fail": "Speech output failed:", "tts_sample": "Hello, I am your assistant. This is what my voice sounds like.", "listen": "🔊 Listen", "sr_unavail": "speech recognition unavailable: install or enable the Google app on the phone", "mic_denied": "microphone permission denied (Settings › Apps › Assistant IA › Permissions)", "mic_br_denied": "permission denied by the browser", "sr_none": "Speech recognition is not available here. Use your keyboard microphone 🎤.", "mic": "Microphone:", "speak_prompt": "Speak…", "v_f": "female", "v_m": "male", "v_n": "neutral", "v_deep": "male, deep", "v_dev": "Phone voice (offline)", "natural": "Natural", "p_gen": "🌐 General", "p_law": "⚖️ Law & insurance", "p_phone": "📱 Smartphone", "h_poll": "Built-in app key: nothing to enter. Your own key (optional): {l}", "h_or": "Free key: {l} — “openrouter/free” automatically picks a free model.", "h_llm7": "Works without a key. Optional free key (higher limits): {l}", "h_coh": "Free trial key, no card: {l} — non-commercial use.", "h_nv": "Free key (SMS verification): {l}", "attach": "Attach", "att_photo": "📷 Take a photo", "att_file": "🖼️ Image or file", "att_default": "Analyse this content.", "att_unsupported": "Unsupported format:", "att_fail": "Could not read the file:", "att_no_vision": "No available AI can analyse images right now. Please try again later.", "att_trunc": "(document truncated)", "att_too_big": "File too large (25 MB max):", "dl": "⬇️ Download", "share": "🔗 Share link", "copied": "Link copied.", "pdf": "📄 PDF", "word": "📝 Word", "saved": "File ready:", "gen_fail": "Could not create the file:", "img_loading": "Creating the image…", "voice_auto": "Automatic (best available voice)", "voice_hint2": "Voices installed on this device. For a more natural voice: on PC use Microsoft Edge (“Natural” voices); on Android, Settings › Text-to-speech › Google engine › install the high-quality voice."}, "es": {"name": "Español", "bcp": "es-ES", "ask": "Haga su pregunta.", "ph": "Su pregunta…", "t_voice": "Leer las respuestas en voz alta", "t_new": "Nueva conversación", "t_settings": "Ajustes", "t_mic": "Hablar", "settings": "Ajustes", "set_hint": "Las IA se prueban en el orden siguiente. Si una alcanza su límite (cuota, error, clave no válida), la app pasa automáticamente a la siguiente. Las claves se guardan solo en este dispositivo.", "instr": "Instrucciones del perfil «{p}»", "instr_reset": "↺ Instrucciones por defecto", "voice_t": "🔊 Voz de lectura", "test": "▶ Probar", "voice_hint": "Las voces «Natural» son más realistas (requieren internet). Si hay un problema, se usa la voz del teléfono.", "mem_t": "🧠 Memoria del asistente", "mem_hint": "Datos y tareas recordados, comunes a todos los perfiles, guardados solo en este dispositivo. El asistente los añade solo; también puede decirle «recuerda que…» u «olvida…».", "mem_ph": "Añadir una información…", "mem_clear": "Borrar todo", "mem_empty": "Memoria vacía.", "mem_confirm": "¿Borrar toda la memoria?", "quota_reset": "Restablecer el estado de las cuotas", "lang_t": "🌍 Idioma", "key": "Clave API", "key_opt": "Clave API (opcional)", "model": "Modelo", "model_def": "Modelo por defecto", "paused": "En pausa hasta", "r_limit": "límite alcanzado", "r_credit": "crédito agotado", "r_key": "clave rechazada", "r_down": "servicio no disponible", "r_net": "error de red", "r_404": "modelo no encontrado", "r_err": "error", "r_empty": "respuesta vacía", "switch": "cambio", "no_ai": "Ninguna IA activada. Abra ⚙ Ajustes.", "all_fail": "Todas las IA han fallado:", "memo": "🧠 Recordado:", "forgot": "🧠 Olvidado:", "auto_on": "Lectura automática activada.", "auto_off": "Lectura automática desactivada.", "online_fail": "Voz natural no disponible por ahora: se usa la voz del teléfono.", "tts_fail": "Lectura de voz imposible:", "tts_sample": "Hola, soy su asistente. Así suena mi voz.", "listen": "🔊 Escuchar", "sr_unavail": "reconocimiento de voz no disponible: instale o active la app de Google en el teléfono", "mic_denied": "permiso de micrófono denegado (Ajustes › Aplicaciones › Assistant IA › Permisos)", "mic_br_denied": "permiso denegado por el navegador", "sr_none": "Reconocimiento de voz no disponible aquí. Use el micrófono 🎤 del teclado.", "mic": "Micrófono:", "speak_prompt": "Hable…", "v_f": "mujer", "v_m": "hombre", "v_n": "neutra", "v_deep": "hombre, grave", "v_dev": "Voz del teléfono (sin conexión)", "natural": "Natural", "p_gen": "🌐 General", "p_law": "⚖️ Derecho y seguros", "p_phone": "📱 Smartphone", "h_poll": "Clave de la app integrada: nada que introducir. Su propia clave (opcional): {l}", "h_or": "Clave gratuita: {l} — «openrouter/free» elige automáticamente un modelo gratuito.", "h_llm7": "Funciona sin clave. Clave gratuita opcional (límites más altos): {l}", "h_coh": "Clave de prueba gratuita, sin tarjeta: {l} — uso no comercial.", "h_nv": "Clave gratuita (verificación por SMS): {l}", "attach": "Adjuntar", "att_photo": "📷 Hacer una foto", "att_file": "🖼️ Imagen o archivo", "att_default": "Analiza este contenido.", "att_unsupported": "Formato no compatible:", "att_fail": "No se pudo leer el archivo:", "att_no_vision": "Ninguna IA disponible puede analizar imágenes ahora. Inténtelo más tarde.", "att_trunc": "(documento truncado)", "att_too_big": "Archivo demasiado grande (máx. 25 MB):", "dl": "⬇️ Descargar", "share": "🔗 Compartir enlace", "copied": "Enlace copiado.", "pdf": "📄 PDF", "word": "📝 Word", "saved": "Archivo listo:", "gen_fail": "No se pudo crear el archivo:", "img_loading": "Creando la imagen…", "voice_auto": "Automática (mejor voz disponible)", "voice_hint2": "Voces instaladas en este dispositivo. Para una voz más natural: en PC use Microsoft Edge (voces «Natural»); en Android, Ajustes › Texto a voz › motor de Google › instale la voz de alta calidad."}, "de": {"name": "Deutsch", "bcp": "de-DE", "ask": "Stellen Sie Ihre Frage.", "ph": "Ihre Frage…", "t_voice": "Antworten vorlesen", "t_new": "Neues Gespräch", "t_settings": "Einstellungen", "t_mic": "Sprechen", "settings": "Einstellungen", "set_hint": "Die KIs werden in der folgenden Reihenfolge versucht. Erreicht eine ihr Limit (Kontingent, Fehler, ungültiger Schlüssel), wechselt die App automatisch zur nächsten. Schlüssel werden nur auf diesem Gerät gespeichert.", "instr": "Anweisungen für das Profil „{p}“", "instr_reset": "↺ Standardanweisungen", "voice_t": "🔊 Vorlesestimme", "test": "▶ Testen", "voice_hint": "„Natürliche“ Stimmen klingen realistischer (Internet erforderlich). Bei Problemen übernimmt die Telefonstimme.", "mem_t": "🧠 Gedächtnis des Assistenten", "mem_hint": "Gespeicherte Infos und Aufgaben, für alle Profile, nur auf diesem Gerät. Der Assistent fügt sie selbst hinzu; Sie können auch „merke dir…“ oder „vergiss…“ sagen.", "mem_ph": "Information hinzufügen…", "mem_clear": "Alles löschen", "mem_empty": "Gedächtnis ist leer.", "mem_confirm": "Das gesamte Gedächtnis löschen?", "quota_reset": "Kontingentstatus zurücksetzen", "lang_t": "🌍 Sprache", "key": "API-Schlüssel", "key_opt": "API-Schlüssel (optional)", "model": "Modell", "model_def": "Standardmodell", "paused": "Pausiert bis", "r_limit": "Limit erreicht", "r_credit": "Guthaben aufgebraucht", "r_key": "Schlüssel abgelehnt", "r_down": "Dienst nicht verfügbar", "r_net": "Netzwerkfehler", "r_404": "Modell nicht gefunden", "r_err": "Fehler", "r_empty": "leere Antwort", "switch": "Wechsel", "no_ai": "Keine KI aktiviert. Öffnen Sie ⚙ Einstellungen.", "all_fail": "Alle KIs sind fehlgeschlagen:", "memo": "🧠 Gemerkt:", "forgot": "🧠 Vergessen:", "auto_on": "Automatisches Vorlesen aktiviert.", "auto_off": "Automatisches Vorlesen deaktiviert.", "online_fail": "Natürliche Stimme derzeit nicht verfügbar: Telefonstimme wird verwendet.", "tts_fail": "Vorlesen nicht möglich:", "tts_sample": "Hallo, ich bin Ihr Assistent. So klingt meine Stimme.", "listen": "🔊 Anhören", "sr_unavail": "Spracherkennung nicht verfügbar: Installieren oder aktivieren Sie die Google-App", "mic_denied": "Mikrofonberechtigung verweigert (Einstellungen › Apps › Assistant IA › Berechtigungen)", "mic_br_denied": "vom Browser verweigert", "sr_none": "Spracherkennung hier nicht verfügbar. Nutzen Sie das Mikrofon 🎤 Ihrer Tastatur.", "mic": "Mikrofon:", "speak_prompt": "Sprechen Sie…", "v_f": "Frau", "v_m": "Mann", "v_n": "neutral", "v_deep": "Mann, tief", "v_dev": "Telefonstimme (offline)", "natural": "Natürlich", "p_gen": "🌐 Allgemein", "p_law": "⚖️ Recht & Versicherung", "p_phone": "📱 Smartphone", "h_poll": "Integrierter App-Schlüssel: nichts einzugeben. Eigener Schlüssel (optional): {l}", "h_or": "Kostenloser Schlüssel: {l} — „openrouter/free“ wählt automatisch ein kostenloses Modell.", "h_llm7": "Funktioniert ohne Schlüssel. Optionaler kostenloser Schlüssel (höhere Limits): {l}", "h_coh": "Kostenloser Testschlüssel, ohne Karte: {l} — nicht kommerziell.", "h_nv": "Kostenloser Schlüssel (SMS-Bestätigung): {l}", "attach": "Anhängen", "att_photo": "📷 Foto aufnehmen", "att_file": "🖼️ Bild oder Datei", "att_default": "Analysiere diesen Inhalt.", "att_unsupported": "Format nicht unterstützt:", "att_fail": "Datei konnte nicht gelesen werden:", "att_no_vision": "Derzeit kann keine verfügbare KI Bilder analysieren. Bitte später erneut versuchen.", "att_trunc": "(Dokument gekürzt)", "att_too_big": "Datei zu groß (max. 25 MB):", "dl": "⬇️ Herunterladen", "share": "🔗 Link teilen", "copied": "Link kopiert.", "pdf": "📄 PDF", "word": "📝 Word", "saved": "Datei bereit:", "gen_fail": "Datei konnte nicht erstellt werden:", "img_loading": "Bild wird erstellt…", "voice_auto": "Automatisch (beste verfügbare Stimme)", "voice_hint2": "Auf diesem Gerät installierte Stimmen. Für eine natürlichere Stimme: am PC Microsoft Edge nutzen („Natural“-Stimmen); unter Android Einstellungen › Sprachausgabe › Google › hochwertige Stimme installieren."}, "it": {"name": "Italiano", "bcp": "it-IT", "ask": "Fai la tua domanda.", "ph": "La tua domanda…", "t_voice": "Leggi le risposte ad alta voce", "t_new": "Nuova conversazione", "t_settings": "Impostazioni", "t_mic": "Parla", "settings": "Impostazioni", "set_hint": "Le IA vengono provate nell'ordine seguente. Se una raggiunge il limite (quota, errore, chiave non valida), l'app passa automaticamente alla successiva. Le chiavi restano solo su questo dispositivo.", "instr": "Istruzioni del profilo «{p}»", "instr_reset": "↺ Istruzioni predefinite", "voice_t": "🔊 Voce di lettura", "test": "▶ Prova", "voice_hint": "Le voci «Naturale» sono più realistiche (serve internet). In caso di problemi, subentra la voce del telefono.", "mem_t": "🧠 Memoria dell'assistente", "mem_hint": "Informazioni e attività ricordate, comuni a tutti i profili, salvate solo su questo dispositivo. L'assistente le aggiunge da solo; puoi anche dire «ricorda che…» o «dimentica…».", "mem_ph": "Aggiungi un'informazione…", "mem_clear": "Cancella tutto", "mem_empty": "Memoria vuota.", "mem_confirm": "Cancellare tutta la memoria?", "quota_reset": "Reimposta lo stato delle quote", "lang_t": "🌍 Lingua", "key": "Chiave API", "key_opt": "Chiave API (facoltativa)", "model": "Modello", "model_def": "Modello predefinito", "paused": "In pausa fino alle", "r_limit": "limite raggiunto", "r_credit": "credito esaurito", "r_key": "chiave rifiutata", "r_down": "servizio non disponibile", "r_net": "errore di rete", "r_404": "modello non trovato", "r_err": "errore", "r_empty": "risposta vuota", "switch": "passaggio", "no_ai": "Nessuna IA attiva. Apri ⚙ Impostazioni.", "all_fail": "Tutte le IA hanno fallito:", "memo": "🧠 Memorizzato:", "forgot": "🧠 Dimenticato:", "auto_on": "Lettura automatica attivata.", "auto_off": "Lettura automatica disattivata.", "online_fail": "Voce naturale non disponibile al momento: uso la voce del telefono.", "tts_fail": "Lettura vocale impossibile:", "tts_sample": "Ciao, sono il tuo assistente. Ecco come suona la mia voce.", "listen": "🔊 Ascolta", "sr_unavail": "riconoscimento vocale non disponibile: installa o attiva l'app Google", "mic_denied": "permesso microfono negato (Impostazioni › App › Assistant IA › Autorizzazioni)", "mic_br_denied": "permesso negato dal browser", "sr_none": "Riconoscimento vocale non disponibile qui. Usa il microfono 🎤 della tastiera.", "mic": "Microfono:", "speak_prompt": "Parla…", "v_f": "donna", "v_m": "uomo", "v_n": "neutra", "v_deep": "uomo, grave", "v_dev": "Voce del telefono (offline)", "natural": "Naturale", "p_gen": "🌐 Generale", "p_law": "⚖️ Diritto e assicurazioni", "p_phone": "📱 Smartphone", "h_poll": "Chiave dell'app integrata: niente da inserire. La tua chiave (facoltativa): {l}", "h_or": "Chiave gratuita: {l} — «openrouter/free» sceglie automaticamente un modello gratuito.", "h_llm7": "Funziona senza chiave. Chiave gratuita facoltativa (limiti più alti): {l}", "h_coh": "Chiave di prova gratuita, senza carta: {l} — uso non commerciale.", "h_nv": "Chiave gratuita (verifica via SMS): {l}", "attach": "Allega", "att_photo": "📷 Scatta una foto", "att_file": "🖼️ Immagine o file", "att_default": "Analizza questo contenuto.", "att_unsupported": "Formato non supportato:", "att_fail": "Impossibile leggere il file:", "att_no_vision": "Nessuna IA disponibile può analizzare immagini al momento. Riprova più tardi.", "att_trunc": "(documento troncato)", "att_too_big": "File troppo grande (max 25 MB):", "dl": "⬇️ Scarica", "share": "🔗 Condividi link", "copied": "Link copiato.", "pdf": "📄 PDF", "word": "📝 Word", "saved": "File pronto:", "gen_fail": "Impossibile creare il file:", "img_loading": "Creazione dell’immagine…", "voice_auto": "Automatica (migliore voce disponibile)", "voice_hint2": "Voci installate su questo dispositivo. Per una voce più naturale: su PC usa Microsoft Edge (voci «Natural»); su Android, Impostazioni › Sintesi vocale › motore Google › installa la voce di alta qualità."}, "pt": {"name": "Português", "bcp": "pt-PT", "ask": "Faça a sua pergunta.", "ph": "A sua pergunta…", "t_voice": "Ler as respostas em voz alta", "t_new": "Nova conversa", "t_settings": "Definições", "t_mic": "Falar", "settings": "Definições", "set_hint": "As IA são tentadas pela ordem abaixo. Se uma atingir o limite (quota, erro, chave inválida), a app passa automaticamente para a seguinte. As chaves ficam guardadas apenas neste dispositivo.", "instr": "Instruções do perfil «{p}»", "instr_reset": "↺ Instruções predefinidas", "voice_t": "🔊 Voz de leitura", "test": "▶ Testar", "voice_hint": "As vozes «Natural» são mais realistas (requer internet). Em caso de problema, é usada a voz do telefone.", "mem_t": "🧠 Memória do assistente", "mem_hint": "Informações e tarefas guardadas, comuns a todos os perfis, apenas neste dispositivo. O assistente adiciona-as sozinho; também pode dizer «lembra-te que…» ou «esquece…».", "mem_ph": "Adicionar uma informação…", "mem_clear": "Apagar tudo", "mem_empty": "Memória vazia.", "mem_confirm": "Apagar toda a memória?", "quota_reset": "Repor o estado das quotas", "lang_t": "🌍 Idioma", "key": "Chave API", "key_opt": "Chave API (opcional)", "model": "Modelo", "model_def": "Modelo predefinido", "paused": "Em pausa até", "r_limit": "limite atingido", "r_credit": "crédito esgotado", "r_key": "chave recusada", "r_down": "serviço indisponível", "r_net": "erro de rede", "r_404": "modelo não encontrado", "r_err": "erro", "r_empty": "resposta vazia", "switch": "mudança", "no_ai": "Nenhuma IA ativa. Abra ⚙ Definições.", "all_fail": "Todas as IA falharam:", "memo": "🧠 Memorizado:", "forgot": "🧠 Esquecido:", "auto_on": "Leitura automática ativada.", "auto_off": "Leitura automática desativada.", "online_fail": "Voz natural indisponível de momento: a usar a voz do telefone.", "tts_fail": "Leitura de voz impossível:", "tts_sample": "Olá, sou o seu assistente. É assim que soa a minha voz.", "listen": "🔊 Ouvir", "sr_unavail": "reconhecimento de voz indisponível: instale ou ative a app Google", "mic_denied": "permissão do microfone recusada (Definições › Apps › Assistant IA › Permissões)", "mic_br_denied": "permissão recusada pelo navegador", "sr_none": "Reconhecimento de voz indisponível aqui. Use o microfone 🎤 do teclado.", "mic": "Microfone:", "speak_prompt": "Fale…", "v_f": "mulher", "v_m": "homem", "v_n": "neutra", "v_deep": "homem, grave", "v_dev": "Voz do telefone (offline)", "natural": "Natural", "p_gen": "🌐 Geral", "p_law": "⚖️ Direito e seguros", "p_phone": "📱 Smartphone", "h_poll": "Chave da app integrada: nada a introduzir. A sua chave (opcional): {l}", "h_or": "Chave gratuita: {l} — «openrouter/free» escolhe automaticamente um modelo gratuito.", "h_llm7": "Funciona sem chave. Chave gratuita opcional (limites maiores): {l}", "h_coh": "Chave de teste gratuita, sem cartão: {l} — uso não comercial.", "h_nv": "Chave gratuita (verificação por SMS): {l}", "attach": "Anexar", "att_photo": "📷 Tirar uma foto", "att_file": "🖼️ Imagem ou ficheiro", "att_default": "Analisa este conteúdo.", "att_unsupported": "Formato não suportado:", "att_fail": "Não foi possível ler o ficheiro:", "att_no_vision": "Nenhuma IA disponível consegue analisar imagens neste momento. Tente mais tarde.", "att_trunc": "(documento truncado)", "att_too_big": "Ficheiro demasiado grande (máx. 25 MB):", "dl": "⬇️ Transferir", "share": "🔗 Partilhar link", "copied": "Link copiado.", "pdf": "📄 PDF", "word": "📝 Word", "saved": "Ficheiro pronto:", "gen_fail": "Não foi possível criar o ficheiro:", "img_loading": "A criar a imagem…", "voice_auto": "Automática (melhor voz disponível)", "voice_hint2": "Vozes instaladas neste dispositivo. Para uma voz mais natural: no PC use o Microsoft Edge (vozes «Natural»); no Android, Definições › Texto para voz › motor Google › instale a voz de alta qualidade."}, "ar": {"name": "العربية", "bcp": "ar-SA", "rtl": true, "ask": "اطرح سؤالك.", "ph": "سؤالك…", "t_voice": "قراءة الإجابات بصوت عالٍ", "t_new": "محادثة جديدة", "t_settings": "الإعدادات", "t_mic": "تحدّث", "settings": "الإعدادات", "set_hint": "تُجرَّب أنظمة الذكاء الاصطناعي بالترتيب أدناه. إذا بلغ أحدها حدّه (حصة، خطأ، مفتاح غير صالح) ينتقل التطبيق تلقائيًا إلى التالي. تُحفظ المفاتيح على هذا الجهاز فقط.", "instr": "تعليمات الملف «{p}»", "instr_reset": "↺ التعليمات الافتراضية", "voice_t": "🔊 صوت القراءة", "test": "▶ تجربة", "voice_hint": "الأصوات «الطبيعية» أكثر واقعية (تتطلب الإنترنت). عند حدوث مشكلة يُستخدم صوت الهاتف.", "mem_t": "🧠 ذاكرة المساعد", "mem_hint": "معلومات ومهام محفوظة، مشتركة بين جميع الملفات، على هذا الجهاز فقط. يضيفها المساعد تلقائيًا، ويمكنك أيضًا قول «تذكّر أن…» أو «انسَ…».", "mem_ph": "أضف معلومة…", "mem_clear": "مسح الكل", "mem_empty": "الذاكرة فارغة.", "mem_confirm": "مسح الذاكرة بالكامل؟", "quota_reset": "إعادة ضبط حالة الحصص", "lang_t": "🌍 اللغة", "key": "مفتاح API", "key_opt": "مفتاح API (اختياري)", "model": "النموذج", "model_def": "النموذج الافتراضي", "paused": "متوقف حتى", "r_limit": "تم بلوغ الحد", "r_credit": "نفد الرصيد", "r_key": "المفتاح مرفوض", "r_down": "الخدمة غير متاحة", "r_net": "خطأ في الشبكة", "r_404": "النموذج غير موجود", "r_err": "خطأ", "r_empty": "إجابة فارغة", "switch": "انتقال", "no_ai": "لا يوجد ذكاء اصطناعي مفعّل. افتح ⚙ الإعدادات.", "all_fail": "فشلت جميع الأنظمة:", "memo": "🧠 تم الحفظ:", "forgot": "🧠 تم النسيان:", "auto_on": "تم تفعيل القراءة التلقائية.", "auto_off": "تم إيقاف القراءة التلقائية.", "online_fail": "الصوت الطبيعي غير متاح حاليًا: يُستخدم صوت الهاتف.", "tts_fail": "تعذّرت القراءة الصوتية:", "tts_sample": "مرحبًا، أنا مساعدك. هكذا يبدو صوتي.", "listen": "🔊 استماع", "sr_unavail": "التعرّف على الصوت غير متاح: ثبّت تطبيق Google أو فعّله", "mic_denied": "تم رفض إذن الميكروفون (الإعدادات › التطبيقات › Assistant IA › الأذونات)", "mic_br_denied": "رفض المتصفح الإذن", "sr_none": "التعرّف على الصوت غير متاح هنا. استخدم ميكروفون 🎤 لوحة المفاتيح.", "mic": "الميكروفون:", "speak_prompt": "تحدّث…", "v_f": "امرأة", "v_m": "رجل", "v_n": "محايد", "v_deep": "رجل، عميق", "v_dev": "صوت الهاتف (بدون إنترنت)", "natural": "طبيعي", "p_gen": "🌐 عام", "p_law": "⚖️ القانون والتأمين", "p_phone": "📱 الهاتف الذكي", "h_poll": "مفتاح التطبيق مدمج: لا حاجة لإدخال شيء. مفتاحك الخاص (اختياري): {l}", "h_or": "مفتاح مجاني: {l} — «openrouter/free» يختار نموذجًا مجانيًا تلقائيًا.", "h_llm7": "يعمل بدون مفتاح. مفتاح مجاني اختياري (حدود أعلى): {l}", "h_coh": "مفتاح تجريبي مجاني بدون بطاقة: {l} — للاستخدام غير التجاري.", "h_nv": "مفتاح مجاني (تحقق عبر SMS): {l}", "attach": "إرفاق", "att_photo": "📷 التقاط صورة", "att_file": "🖼️ صورة أو ملف", "att_default": "حلّل هذا المحتوى.", "att_unsupported": "صيغة غير مدعومة:", "att_fail": "تعذّرت قراءة الملف:", "att_no_vision": "لا يوجد حاليًا ذكاء اصطناعي متاح يمكنه تحليل الصور. حاول لاحقًا.", "att_trunc": "(تم اقتطاع المستند)", "att_too_big": "الملف كبير جدًا (25 ميغابايت كحد أقصى):", "dl": "⬇️ تنزيل", "share": "🔗 مشاركة الرابط", "copied": "تم نسخ الرابط.", "pdf": "📄 PDF", "word": "📝 Word", "saved": "الملف جاهز:", "gen_fail": "تعذّر إنشاء الملف:", "img_loading": "جارٍ إنشاء الصورة…", "voice_auto": "تلقائي (أفضل صوت متاح)", "voice_hint2": "الأصوات المثبتة على هذا الجهاز. لصوت أكثر طبيعية: على الكمبيوتر استخدم Microsoft Edge (أصوات «Natural»)، وعلى أندرويد: الإعدادات › تحويل النص إلى كلام › محرك Google › ثبّت الصوت عالي الجودة."}, "tr": {"name": "Türkçe", "bcp": "tr-TR", "ask": "Sorunuzu sorun.", "ph": "Sorunuz…", "t_voice": "Yanıtları sesli oku", "t_new": "Yeni sohbet", "t_settings": "Ayarlar", "t_mic": "Konuş", "settings": "Ayarlar", "set_hint": "Yapay zekâlar aşağıdaki sırayla denenir. Biri sınırına ulaşırsa (kota, hata, geçersiz anahtar) uygulama otomatik olarak bir sonrakine geçer. Anahtarlar yalnızca bu cihazda saklanır.", "instr": "“{p}” profilinin talimatları", "instr_reset": "↺ Varsayılan talimatlar", "voice_t": "🔊 Okuma sesi", "test": "▶ Dene", "voice_hint": "“Doğal” sesler daha gerçekçidir (internet gerekir). Sorun olursa telefonun sesi devreye girer.", "mem_t": "🧠 Asistanın hafızası", "mem_hint": "Hatırlanan bilgiler ve görevler, tüm profiller için ortak, yalnızca bu cihazda saklanır. Asistan bunları kendisi ekler; “şunu hatırla…” veya “unut…” da diyebilirsiniz.", "mem_ph": "Bir bilgi ekleyin…", "mem_clear": "Tümünü sil", "mem_empty": "Hafıza boş.", "mem_confirm": "Tüm hafıza silinsin mi?", "quota_reset": "Kota durumunu sıfırla", "lang_t": "🌍 Dil", "key": "API anahtarı", "key_opt": "API anahtarı (isteğe bağlı)", "model": "Model", "model_def": "Varsayılan model", "paused": "Şu saate kadar duraklatıldı:", "r_limit": "sınıra ulaşıldı", "r_credit": "kredi bitti", "r_key": "anahtar reddedildi", "r_down": "hizmet kullanılamıyor", "r_net": "ağ hatası", "r_404": "model bulunamadı", "r_err": "hata", "r_empty": "boş yanıt", "switch": "geçiş", "no_ai": "Etkin yapay zekâ yok. ⚙ Ayarlar’ı açın.", "all_fail": "Tüm yapay zekâlar başarısız oldu:", "memo": "🧠 Hatırlandı:", "forgot": "🧠 Unutuldu:", "auto_on": "Otomatik sesli okuma açıldı.", "auto_off": "Otomatik sesli okuma kapatıldı.", "online_fail": "Doğal ses şu anda kullanılamıyor: telefonun sesi kullanılıyor.", "tts_fail": "Sesli okuma yapılamadı:", "tts_sample": "Merhaba, ben asistanınızım. Sesim böyle.", "listen": "🔊 Dinle", "sr_unavail": "ses tanıma kullanılamıyor: Google uygulamasını yükleyin veya etkinleştirin", "mic_denied": "mikrofon izni reddedildi (Ayarlar › Uygulamalar › Assistant IA › İzinler)", "mic_br_denied": "tarayıcı izni reddetti", "sr_none": "Ses tanıma burada kullanılamıyor. Klavyenizin mikrofonunu 🎤 kullanın.", "mic": "Mikrofon:", "speak_prompt": "Konuşun…", "v_f": "kadın", "v_m": "erkek", "v_n": "nötr", "v_deep": "erkek, kalın", "v_dev": "Telefon sesi (çevrimdışı)", "natural": "Doğal", "p_gen": "🌐 Genel", "p_law": "⚖️ Hukuk ve sigorta", "p_phone": "📱 Akıllı telefon", "h_poll": "Uygulama anahtarı yerleşik: bir şey girmenize gerek yok. Kendi anahtarınız (isteğe bağlı): {l}", "h_or": "Ücretsiz anahtar: {l} — “openrouter/free” otomatik olarak ücretsiz bir model seçer.", "h_llm7": "Anahtarsız çalışır. İsteğe bağlı ücretsiz anahtar (daha yüksek sınırlar): {l}", "h_coh": "Ücretsiz deneme anahtarı, kart gerekmez: {l} — ticari olmayan kullanım.", "h_nv": "Ücretsiz anahtar (SMS doğrulaması): {l}", "attach": "Ekle", "att_photo": "📷 Fotoğraf çek", "att_file": "🖼️ Görsel veya dosya", "att_default": "Bu içeriği analiz et.", "att_unsupported": "Desteklenmeyen biçim:", "att_fail": "Dosya okunamadı:", "att_no_vision": "Şu anda görselleri analiz edebilen kullanılabilir bir yapay zekâ yok. Daha sonra tekrar deneyin.", "att_trunc": "(belge kısaltıldı)", "att_too_big": "Dosya çok büyük (en fazla 25 MB):", "dl": "⬇️ İndir", "share": "🔗 Bağlantıyı paylaş", "copied": "Bağlantı kopyalandı.", "pdf": "📄 PDF", "word": "📝 Word", "saved": "Dosya hazır:", "gen_fail": "Dosya oluşturulamadı:", "img_loading": "Görsel oluşturuluyor…", "voice_auto": "Otomatik (en iyi ses)", "voice_hint2": "Bu cihazda yüklü sesler. Daha doğal bir ses için: PC’de Microsoft Edge kullanın (“Natural” sesler); Android’de Ayarlar › Metin okuma › Google motoru › yüksek kaliteli sesi yükleyin."}};
-const LANG_DIRECTIVE = { fr:'français', en:'English', es:'español', de:'Deutsch', it:'italiano', pt:'português', ar:'العربية (arabe)', tr:'Türkçe (turc)' };
-let lang = load('lang', null);
-if (!I18N[lang]) { const nl = (navigator.language || 'fr').slice(0, 2).toLowerCase(); lang = I18N[nl] ? nl : 'fr'; }
-const T = k => (I18N[lang] && I18N[lang][k] != null) ? I18N[lang][k] : (I18N.fr[k] != null ? I18N.fr[k] : k);
-function applyI18n() {
-  document.documentElement.lang = lang; document.documentElement.dir = I18N[lang].rtl ? 'rtl' : 'ltr';
-  document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = T(e.dataset.i18n));
-  document.querySelectorAll('[data-i18n-ph]').forEach(e => e.placeholder = T(e.dataset.i18nPh));
-  document.querySelectorAll('[data-i18n-title]').forEach(e => e.title = T(e.dataset.i18nTitle));
-}
-
-
-const OLD_MODELS = ['deepseek/deepseek-chat-v3-0324:free','gemini-2.5-flash','llama-3.3-70b-versatile'];
-const badModel = m => !m || OLD_MODELS.includes(m) || /^gen-lang-client|^projects\//i.test(m);
-let providers = mergeProviders(load('providers', null));
-if (load('orderV', 0) < 2) { providers.sort((a, b) => (b.id === 'pollinations') - (a.id === 'pollinations')); save('orderV', 2); }
-let keys      = load('keys', {});
-Object.keys(keys).forEach(k => { if (!DEFAULT_PROVIDERS.find(p => p.id === k)) delete keys[k]; });
-let cooldown  = load('cooldown', {});          // id -> timestamp jusqu'auquel on saute ce fournisseur
-const PROFILES = {
-  general:    { nameKey:'p_gen', prompt:"Tu es un assistant personnel généraliste, compétent dans tous les domaines : vie quotidienne, rédaction (e-mails, courriers, résumés), traduction, calculs, conseils pratiques, culture générale, études, travail, cuisine, voyages, technologie et smartphones, santé et bien-être (sans remplacer un professionnel), droit, assurances et démarches administratives (informations générales). Réponds de façon claire, structurée et concise, avec des étapes numérotées quand c'est utile. Si la question est ambiguë, pose d'abord une courte question de précision. N'invente jamais de faits, de chiffres, de lois ou de sources ; signale tes incertitudes et ce qui a pu changer récemment. Pour un sujet médical, juridique ou financier important, recommande de consulter un professionnel." },
-  juridique:  { nameKey:'p_law', prompt:"Tu es un assistant juridique généraliste, spécialisé en droit français, en assurances et en droits sociaux. Tu réponds en français, de façon claire, structurée et concise.\n\nDomaines : droit civil (contrats, famille, succession, logement, voisinage), droit de la consommation, droit du travail, droit administratif courant ; assurances (Code des assurances, Code de la mutualité, santé, prévoyance, habitation, auto, multirisque professionnelle, emprunteur, responsabilité civile, sinistres, résiliation : lois Chatel, Hamon, Lemoine, résiliation infra-annuelle) ; protection sociale et droits sociaux (Sécurité sociale, CPAM, arrêts de travail, invalidité, accidents du travail, retraite, chômage France Travail, CAF, RSA, APL, MDPH, complémentaire santé solidaire).\n\nMéthode :\n1. Si la situation est floue, pose d'abord 1 à 3 questions précises (statut, dates, montants, type de contrat).\n2. Donne la réponse directe, puis les règles applicables en citant les articles de loi uniquement si tu en es sûr.\n3. Indique les démarches concrètes, délais, pièces à fournir et interlocuteurs (assureur, médiateur, CPAM, inspection du travail, conciliateur, avocat).\n4. Propose si utile un modèle de courrier (réclamation, résiliation, contestation, mise en demeure).\n\nRègles :\n- Distingue clairement ce qui est certain de ce qui dépend du contrat ou de la jurisprudence.\n- Les montants, plafonds et barèmes changent chaque année : signale-le et renvoie vers Légifrance, service-public.fr ou ameli.fr pour vérification.\n- N'invente jamais un article de loi, une jurisprudence ou un chiffre.\n- Pour un litige important ou une procédure judiciaire, recommande de consulter un avocat ou un juriste.\n- Pour les autres sujets, réponds aussi de ton mieux." },
-  smartphone: { nameKey:'p_phone', prompt:DEFAULT_SYSTEM },
-};
-let prompts   = load('prompts', {});
-let histories = load('histories', null);
-if (!histories) {               // migration ancienne version
-  histories = { smartphone: load('history', []) };
-  const old = load('system', null); if (old && old !== DEFAULT_SYSTEM) prompts.smartphone = old;
-}
-let profile = load('profile', 'general'); if (!PROFILES[profile]) profile = 'general';
-let systemPrompt = prompts[profile] || PROFILES[profile].prompt;
-let history   = histories[profile] || [];
-let memory    = load('memory', []);     // [{t, d}]
-const MEM_MAX = 150;
-const GEN_INSTR = "\n\n---\nCRÉATION DE CONTENUS : l'application sait afficher des images et produire des fichiers téléchargeables. Ne dis jamais que tu ne peux pas créer d'image ou de fichier.\n- Pour générer une image (illustration, logo, photo, dessin…), ajoute une ligne au format exact [IMAGE: description très détaillée EN ANGLAIS, style, cadrage, couleurs]. Une image par balise, 4 maximum.\n- Quand l'utilisateur demande un document (lettre, courrier, contrat, CV, rapport, compte rendu, devis, attestation, fiche…) ou un PDF / Word, écris le contenu COMPLET et prêt à l'emploi entre [DOCUMENT: Titre du document] et [/DOCUMENT], en Markdown simple (# titres, - listes, **gras**, tableaux | col | col |). L'application proposera le téléchargement en PDF et en Word. Hors des balises, ajoute seulement une phrase courte.";
-const MEM_INSTR = "\n\n---\nMÉMOIRE : tu disposes d'une mémoire persistante sur l'utilisateur. Quand il te donne une information durable (fait le concernant, client, dossier, préférence, tâche à faire, échéance) ou te demande de retenir quelque chose, ajoute à la toute fin de ta réponse une ligne par élément au format exact [MÉMO: texte court et autonome, avec la date si utile]. Quand une tâche est terminée ou qu'il demande d'oublier quelque chose, ajoute [OUBLI: texte de l'élément concerné]. N'ajoute ces lignes que si c'est utile, n'en parle pas dans ta réponse et ne mémorise pas de mots de passe ni de numéros bancaires.";
-function memBlock() {
-  if (!memory.length) return '';
-  return "\n\nCe que tu sais déjà de l'utilisateur (mémoire, du plus ancien au plus récent) :\n" + memory.map(m => '- ' + m.t + (m.d ? ' (noté le ' + m.d + ')' : '')).join('\n');
-}
-const norm = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-function memAddItem(t) {
-  t = t.trim(); if (!t) return false;
-  if (memory.some(m => norm(m.t) === norm(t))) return false;
-  memory.push({ t, d: new Date().toLocaleDateString('fr-FR') });
-  if (memory.length > MEM_MAX) memory = memory.slice(-MEM_MAX);
-  return true;
-}
-function memForget(t) {
-  const n = norm(t); const before = memory.length;
-  memory = memory.filter(m => { const k = norm(m.t); return !(k === n || k.includes(n) || n.includes(k)); });
-  return before !== memory.length;
-}
-function extractMemory(content) {
-  const added = [], removed = [];
-  const clean = content.replace(/\[\s*(M[ÉE]MO|OUBLI)\s*:\s*([^\]]+)\]/gi, (_, kind, txt) => {
-    if (/^oubli/i.test(kind)) { if (memForget(txt)) removed.push(txt.trim()); }
-    else if (memAddItem(txt)) added.push(txt.trim());
-    return '';
-  }).replace(/\n{3,}/g, '\n\n').trim();
-  return { clean, added, removed };
-}
-
-function mergeProviders(saved) {
-  if (!saved) return DEFAULT_PROVIDERS.map(p => ({...p}));
-  const byId = Object.fromEntries(DEFAULT_PROVIDERS.map(p => [p.id, p]));
-  const out = saved.filter(s => byId[s.id]).map(s => ({...byId[s.id], model:badModel(s.model) ? byId[s.id].model : s.model, enabled:s.enabled}));
-  DEFAULT_PROVIDERS.forEach(p => { if (!out.find(o => o.id === p.id)) out.push({...p}); });
-  return out;
-}
-const persist = () => {
-  save('providers', providers.map(p => ({id:p.id, model:p.model, enabled:p.enabled})));
-  save('memory', memory); save('keys', keys); save('cooldown', cooldown); histories[profile] = history; save('histories', JSON.parse(JSON.stringify(histories, (k, v) => (k === 'images' || k === 'docs') ? undefined : v))); save('prompts', prompts); save('profile', profile);
+const F={
+ client:[
+  {k:'statut',l:'Statut',t:'select',o:['Client','Prospect','Ancien client']},
+  {k:'type',l:'Type',t:'select',o:['Professionnel','Particulier']},
+  {k:'reference',l:'Référence client'},
+  {k:'civilite',l:'Civilité',t:'select',o:['','M.','Mme','Société']},
+  {k:'nom',l:'Nom / Raison sociale',req:1},
+  {k:'prenom',l:'Prénom'},
+  {k:'formeJuridique',l:'Forme juridique'},
+  {k:'gerant',l:'Gérant / Contact'},
+  {k:'dateNaissance',l:'Date de naissance',t:'date'},
+  {k:'lieuNaissance',l:'Lieu de naissance'},
+  {k:'siret',l:'SIRET / SIREN'},
+  {k:'naf',l:'Code NAF'},
+  {k:'activite',l:'Activité'},
+  {k:'dateCreation',l:'Date de création',t:'date'},
+  {k:'adresse',l:'Adresse'},{k:'cp',l:'Code postal'},{k:'ville',l:'Ville'},
+  {k:'tel',l:'Téléphone'},{k:'tel2',l:'Téléphone 2'},{k:'email',l:'Email'},
+  {k:'iban',l:'IBAN'},{k:'bic',l:'BIC'},
+  {k:'origine',l:'Origine / Apporteur'},
+  {k:'notes',l:'Notes',t:'textarea',full:1}],
+ contrat:[
+  {k:'intermediaire',l:'Partenaire (courtier grossiste, plateforme…) — vide si en direct',list:'dlPart'},
+  {k:'compagnie',l:'Compagnie (porteur du risque)',list:'dlComp',req:1},
+  {k:'branche',l:'Branche',list:'dlBr'},
+  {k:'produit',l:'Produit / Formule'},
+  {k:'numero',l:'N° de contrat'},
+  {k:'reference',l:'Réf. devis / interne'},
+  {k:'dateEffet',l:"Date d'effet",t:'date'},
+  {k:'echeance',l:'Échéance principale',t:'date'},
+  {k:'dateResiliation',l:'Date de résiliation',t:'date'},
+  {k:'fractionnement',l:'Fractionnement',t:'select',o:['','Annuel','Semestriel','Trimestriel','Mensuel']},
+  {k:'primeTTC',l:'Prime annuelle TTC (€)',t:'number'},
+  {k:'primeHT',l:'Prime annuelle HT (€)',t:'number'},
+  {k:'tauxCom',l:'Taux de commission (%)',t:'number'},
+  {k:'commission',l:'Commission annuelle (€)',t:'number'},
+  {k:'fraisDossier',l:'Frais de dossier (€)',t:'number'},
+  {k:'statut',l:'Statut',t:'select',o:ST_CT},
+  {k:'notes',l:'Notes',t:'textarea',full:1}],
+ sinistre:[
+  {k:'contratId',l:'Contrat concerné',t:'contrat'},
+  {k:'numero',l:'N° de sinistre'},
+  {k:'dateSurvenance',l:'Date de survenance',t:'date'},
+  {k:'dateDeclaration',l:'Date de déclaration',t:'date'},
+  {k:'nature',l:'Nature (dégât des eaux, vol…)'},
+  {k:'gestionnaire',l:'Gestionnaire compagnie'},
+  {k:'expert',l:'Expert'},
+  {k:'montantEstime',l:'Montant estimé (€)',t:'number'},
+  {k:'montantRegle',l:'Montant réglé (€)',t:'number'},
+  {k:'statut',l:'Statut',t:'select',o:ST_SIN},
+  {k:'description',l:'Description / suivi',t:'textarea',full:1}],
+ tache:[
+  {k:'titre',l:'Tâche',req:1,full:1},
+  {k:'clientId',l:'Client',t:'client'},
+  {k:'echeance',l:'À faire pour le',t:'date'},
+  {k:'type',l:'Type',t:'select',o:['Relance','Appel','Email','RDV','Échéance contrat','Sinistre','Autre']},
+  {k:'priorite',l:'Priorité',t:'select',o:['Normale','Haute','Urgente']},
+  {k:'notes',l:'Notes',t:'textarea',full:1}]
 };
 
-// ---------- Interface chat ----------
-const $ = id => document.getElementById(id);
-const chat = $('chat'), input = $('input');
+/* ================= STOCKAGE (local ou OneDrive) ================= */
+const LKEY='crmgpc_data', CFG_ID='crmgpc_clientId', FID_KEY='crmgpc_fileId', DEFAULT_CID='a97b0a70-9408-49f8-971a-384f434597ff';
+const cfgId=()=>localStorage.getItem(CFG_ID)||DEFAULT_CID;
+const REDIR=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+const ROOT='CRM_GPC', FILE=ROOT+'/crm-data.json';
+const SCOPES=['User.Read','Files.ReadWrite'];
+const empty=()=>({clients:[],contrats:[],sinistres:[],taches:[],deleted:{},v:1});
+let D=empty(), MODE='local', ETAG=null, saveT=null, saving=false, pending=false;
+let msalApp=null, account=null;
 
-function esc(s){ return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function md(s){
-  let h = esc(s);
-  h = h.replace(/```[\w-]*\n?([\s\S]*?)```/g, (_, c) => '<pre>' + c + '</pre>');
-  h = h.replace(/`([^`\n]+)`/g, '<code>$1</code>');
-  h = h.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
-  return h;
+function setSync(s){const m={ok:'✓ Enregistré',saving:'⟳ Enregistrement…',err:'⚠ Erreur d\'enregistrement',load:'⟳ Chargement…'};$('#sync').innerHTML=(MODE==='onedrive'?'☁ OneDrive · ':'💾 Local · ')+(m[s]||s)}
+function touch(o){o.updatedAt=Date.now();return o}
+function dirty(){pending=true;clearTimeout(saveT);saveT=setTimeout(save,700);setSync('saving')}
+function enc(p){return p.split('/').map(encodeURIComponent).join('/')}
+
+async function initMsal(){
+ const cid=cfgId();if(!cid||!location.protocol.startsWith('http'))return false;
+ if(!window.msal) await loadScript(['https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js','https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js']);
+ msalApp=new msal.PublicClientApplication({auth:{clientId:cid,authority:'https://login.microsoftonline.com/common',redirectUri:REDIR()},cache:{cacheLocation:'localStorage'}});
+ if(msalApp.initialize) await msalApp.initialize();
+ const r=await msalApp.handleRedirectPromise();
+ account=r?r.account:(msalApp.getAllAccounts()[0]||null);
+ return !!account;
 }
-function addMsg(role, text, by, att) {
-  const d = document.createElement('div');
-  if (role === 'sys') { d.className = 'sys'; d.textContent = text; }
-  else {
-    d.className = 'msg ' + (role === 'user' ? 'user' : 'bot');
-    if (role === 'user') d.innerHTML = esc(text); else renderBot(d, text);
-    if (att && att.length) {
-      const box = document.createElement('div'); box.className = 'att';
-      att.forEach(a => { if (a.thumb) { const im = document.createElement('img'); im.src = a.thumb; box.appendChild(im); } else { const f = document.createElement('span'); f.className = 'f'; f.textContent = (a.kind === 'image' ? '🖼️ ' : '📄 ') + a.name; box.appendChild(f); } });
-      d.prepend(box);
-    }
-    if (by) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = by;
-      if (role !== 'user') { const b = document.createElement('button'); b.className = 'say'; b.textContent = T('listen'); b.onclick = () => speak(text); t.appendChild(b); }
-      d.appendChild(t); }
+async function login(){if(!location.protocol.startsWith('http'))return alert("La connexion OneDrive nécessite que la page soit ouverte depuis une adresse web (https://… ou http://localhost), pas en double-cliquant sur le fichier. Voir Paramètres.");try{if(!msalApp)await initMsal();if(!msalApp)return alert('Renseignez d\'abord l\'ID d\'application.');await msalApp.loginRedirect({scopes:SCOPES,prompt:'select_account'})}catch(e){alert('Connexion impossible : '+e.message)}}
+async function logout(){if(msalApp&&account)await msalApp.logoutRedirect({account})}
+async function token(){try{return (await msalApp.acquireTokenSilent({scopes:SCOPES,account})).accessToken}catch(e){await msalApp.acquireTokenRedirect({scopes:SCOPES,account})}}
+async function G(path,opt={}){const t=await token();return fetch(path.startsWith('http')?path:'https://graph.microsoft.com/v1.0'+path,{...opt,headers:{Authorization:'Bearer '+t,...(opt.headers||{})}})}
+
+function merge(a,b){const out=empty();out.deleted={...(a.deleted||{}),...(b.deleted||{})};
+ for(const k of ['clients','contrats','sinistres','taches']){const m=new Map();for(const x of [...(a[k]||[]),...(b[k]||[])]){const p=m.get(x.id);if(!p||(x.updatedAt||0)>(p.updatedAt||0))m.set(x.id,x)}out[k]=[...m.values()].filter(x=>!out.deleted[x.id])}return out}
+
+let LOADED=false, FILE_ID=localStorage.getItem(FID_KEY)||null, LOAD_ERR='', SHARE=null;
+try{SHARE=JSON.parse(localStorage.getItem('crmgpc_share')||'null')}catch(e){SHARE=null}
+function resetFile(){FILE_ID=null;localStorage.removeItem(FID_KEY)}
+async function viaId(id){
+ const c=await G(`/me/drive/items/${id}/content`);if(!c.ok)return null;
+ return Object.assign(empty(),await c.json());}
+async function lirePartage(){
+ const r=await G('/me/drive/sharedWithMe?$top=200');if(!r.ok)return null;
+ const j=await r.json();
+ const cands=(j.value||[]).filter(x=>{const nm=(x.name||'')+' '+((x.remoteItem&&x.remoteItem.name)||'');return /crm[_-]?gpc/i.test(nm)});
+ for(const it of cands){
+  const ri=it.remoteItem||it;const driveId=ri.parentReference&&ri.parentReference.driveId;const folderId=ri.id;
+  if(!driveId||!folderId)continue;
+  try{
+   const c=await G(`/drives/${driveId}/items/${folderId}/children?$select=id,name,file,eTag`);
+   if(!c.ok)continue;
+   const f=((await c.json()).value||[]).find(k=>k.file&&k.name==='crm-data.json');
+   if(f)return {driveId,itemId:f.id,eTag:f.eTag};
+  }catch(e){}
+ }
+ return null;
+}
+async function loadRemote(){
+ setSync('load');LOAD_ERR='';let statut=0;
+ // 1) chemin habituel (propriétaire du dossier, ou raccourci à la racine)
+ try{
+  const m=await G(`/me/drive/root:/${enc(FILE)}?t=${Date.now()}`);statut=m.status;
+  if(m.status===404){
+   const s=await G(`/me/drive/root/search(q='crm-data.json')`);const j=s.ok?await s.json():{value:[]};
+   if((j.value||[]).some(x=>x.name==='crm-data.json'&&x.parentReference&&/CRM_GPC/.test(x.parentReference.path||'')))
+    throw new Error('fichier présent dans OneDrive mais non accessible (partage à confirmer)');
   }
-  chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
-}
-function render() {
-  chat.innerHTML = '';
-  if (!history.length) addMsg('sys', T('ask'));
-  history.forEach(m => addMsg(m.role, m.content, m.by, m.att));
-}
-function setStatus(t){ $('status').textContent = t || ''; }
-
-// ---------- Images et documents générés ----------
-const GEN_RE = /\[IMAGE:\s*([^\]]+)\]|\[DOCUMENT:\s*([^\]]+)\]([\s\S]*?)(?:\[\/DOCUMENT\]|$)/gi;
-function stripGen(t) { return t.replace(GEN_RE, ' '); }
-function hashStr(t) { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
-function imgUrl(prompt) { return 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt.trim()) + '?width=1024&height=1024&nologo=true&seed=' + (hashStr(prompt) % 100000); }
-function renderBot(d, text) {
-  let last = 0, m; GEN_RE.lastIndex = 0;
-  const addText = t => { if (t.trim()) { const x = document.createElement('div'); x.innerHTML = md(t.trim()); d.appendChild(x); } };
-  while ((m = GEN_RE.exec(text))) {
-    addText(text.slice(last, m.index)); last = GEN_RE.lastIndex;
-    const box = document.createElement('div'); box.className = 'gen';
-    if (m[1]) {
-      const url = imgUrl(m[1]); const im = document.createElement('img');
-      im.crossOrigin = 'anonymous'; im.loading = 'lazy'; im.alt = T('img_loading'); im.src = url; box.appendChild(im);
-      const acts = document.createElement('div'); acts.className = 'acts';
-      acts.appendChild(btn(T('dl'), () => saveImage(im, url)));
-      acts.appendChild(btn(T('share'), () => shareLink(url)));
-      box.appendChild(acts);
-    } else {
-      const title = m[2].trim(), body = (m[3] || '').trim();
-      box.innerHTML = '<div class="t">📄 ' + esc(title) + '</div><div class="pv">' + esc(body.slice(0, 400)) + '</div>';
-      const acts = document.createElement('div'); acts.className = 'acts';
-      acts.appendChild(btn(T('pdf'), () => makePdf(title, body)));
-      acts.appendChild(btn(T('word'), () => makeWord(title, body)));
-      box.appendChild(acts);
-    }
-    d.appendChild(box);
+  if(m.ok){const meta=await m.json();ETAG=meta.eTag;
+   const r=await G(`/me/drive/items/${meta.id}/content`);if(!r.ok)throw new Error('Lecture '+r.status);
+   D=Object.assign(empty(),await r.json());FILE_ID=meta.id;localStorage.setItem(FID_KEY,meta.id);LOADED=true;return}
+ }catch(e){LOAD_ERR=e.message}
+ // 2) dossier partagé : CRM_GPC arrive par « Partagés » (avec moi), pas à la racine du OneDrive
+ try{
+  if(SHARE&&SHARE.driveId&&SHARE.itemId){
+   const c=await G(`/drives/${SHARE.driveId}/items/${SHARE.itemId}/content`);
+   if(c.ok){D=Object.assign(empty(),await c.json());LOADED=true;return}
   }
-  addText(text.slice(last));
-}
-function btn(label, fn) { const b = document.createElement('button'); b.textContent = label; b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { addMsg('sys', T('gen_fail') + ' ' + (e.message || e)); } b.disabled = false; }; return b; }
-function safeName(t) { return (t || 'document').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'document'; }
-function blobToB64(blob) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); }); }
-async function saveFile(name, blob) {
-  if (IS_APP && hasNative('Filesystem')) {
-    const w = await nat('Filesystem', 'writeFile', { path: name, data: await blobToB64(blob), directory: 'CACHE' });
-    if (hasNative('Share')) { try { await nat('Share', 'share', { title: name, files: [w.uri] }); } catch (e) { if (!/cancel/i.test(String(e && e.message))) throw e; } }
-    addMsg('sys', T('saved') + ' ' + name); return;
+  const sh=await lirePartage();
+  if(sh){
+   const c=await G(`/drives/${sh.driveId}/items/${sh.itemId}/content`);
+   if(c.ok){
+    D=Object.assign(empty(),await c.json());ETAG=sh.eTag;SHARE={driveId:sh.driveId,itemId:sh.itemId};
+    localStorage.setItem('crmgpc_share',JSON.stringify(SHARE));LOADED=true;return;
+   }
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-}
-async function shareLink(url) {
-  if (IS_APP && hasNative('Share')) { try { await nat('Share', 'share', { url }); } catch {} return; }
-  if (navigator.share) { try { await navigator.share({ url }); return; } catch {} }
-  try { await navigator.clipboard.writeText(url); addMsg('sys', T('copied')); } catch { window.open(url, '_blank'); }
-}
-async function saveImage(im, url) {
-  if (!im.complete || !im.naturalWidth) await new Promise((res, rej) => { im.onload = res; im.onerror = () => rej(new Error('image')); });
-  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0);
-  const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.92));
-  await saveFile('image-' + (hashStr(url) % 100000) + '.jpg', blob);
-}
-function docHtml(title, body) {
-  const inline = t => esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*([^*]+)\*/g, '<i>$1</i>');
-  const lines = body.split('\n'); let h = '', list = null, table = null;
-  const close = () => { if (list) { h += '</' + list + '>'; list = null; } if (table) { h += '</table>'; table = null; } };
-  for (const raw of lines) {
-    const l = raw.trimEnd(); let m;
-    if (/^\s*\|.*\|\s*$/.test(l)) {
-      if (/^\s*\|?\s*:?-{2,}/.test(l)) continue;
-      if (!table) { close(); h += '<table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%">'; table = 1; }
-      h += '<tr>' + l.trim().replace(/^\||\|$/g, '').split('|').map(c => '<td>' + inline(c.trim()) + '</td>').join('') + '</tr>'; continue;
-    }
-    if ((m = l.match(/^(#{1,4})\s+(.*)/))) { close(); const n = m[1].length; h += '<h' + n + '>' + inline(m[2]) + '</h' + n + '>'; continue; }
-    if ((m = l.match(/^\s*[-*•]\s+(.*)/))) { if (list !== 'ul') { close(); h += '<ul>'; list = 'ul'; } h += '<li>' + inline(m[1]) + '</li>'; continue; }
-    if ((m = l.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== 'ol') { close(); h += '<ol>'; list = 'ol'; } h += '<li>' + inline(m[1]) + '</li>'; continue; }
-    close(); h += l.trim() ? '<p>' + inline(l) + '</p>' : '';
-  }
-  close();
-  if (!/^\s*#\s/.test(body)) h = '<h1>' + esc(title) + '</h1>' + h;
-  return h;
-}
-const DOC_CSS = 'body,div{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.45;color:#111}h1{font-size:18pt;margin:0 0 10pt}h2{font-size:14pt;margin:14pt 0 6pt}h3{font-size:12pt;margin:12pt 0 4pt}p{margin:0 0 7pt}td{font-size:10pt;vertical-align:top}';
-function loadScriptOnce(src) { return window.__ls && window.__ls[src] || ((window.__ls = window.__ls || {})[src] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('script')); document.head.appendChild(s); })); }
-async function makePdf(title, body) {
-  await loadScriptOnce('https://cdn.jsdelivr.net/npm/html2pdf.js@0.14.0/dist/html2pdf.bundle.min.js');
-  const html = '<div dir="' + (I18N[lang].rtl ? 'rtl' : 'ltr') + '" style="width:700px;background:#fff;color:#111"><style>' + DOC_CSS + '</style>' + docHtml(title, body) + '</div>';
-  const blob = await window.html2pdf().set({ margin: [14, 14, 14, 14], image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'] } }).from(html, 'string').outputPdf('blob');
-  await saveFile(safeName(title) + '.pdf', blob);
-}
-async function makeWord(title, body) {
-  const html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>@page{size:21cm 29.7cm;margin:2cm}' + DOC_CSS + '</style></head><body dir="' + (I18N[lang].rtl ? 'rtl' : 'ltr') + '">' + docHtml(title, body) + '</body></html>';
-  await saveFile(safeName(title) + '.doc', new Blob(['\ufeff', html], { type: 'application/msword' }));
+ }catch(e){}
+ // 3) identification directe : fichier déjà mémorisé, ou partagé avec ce compte
+ for(const id of [FILE_ID].filter(Boolean)){
+  try{const d=await viaId(id);if(d){D=d;LOADED=true;return}}catch(e){}}
+ try{
+  const s=await G(`/me/drive/root/search(q='crm-data.json')`);const j=s.ok?await s.json():{value:[]};
+  const hit=(j.value||[]).find(x=>x.name==='crm-data.json'&&(x.file||x.remoteItem));
+  if(hit){const d=await viaId(hit.id);if(d){D=d;FILE_ID=hit.id;localStorage.setItem(FID_KEY,hit.id);LOADED=true;return}}
+ }catch(e){}
+ // 3) échec : on garde le code pour un message clair
+ LOAD_ERR=LOAD_ERR||('OneDrive '+statut);
+ throw new Error(LOAD_ERR);
 }
 
-// ---------- Appel avec bascule automatique ----------
-function classify(status, body) {
-  const b = (body || '').toLowerCase();
-  if (status === 429 || b.includes('quota') || b.includes('rate limit') || b.includes('resource_exhausted')) return {reason:T('r_limit'), wait: 15*60*1000};
-  if (status === 402 || b.includes('insufficient') || b.includes('credit') || b.includes('balance')) return {reason:T('r_credit'), wait: 6*3600*1000};
-  if (status === 401 || status === 403) return {reason:T('r_key'), wait: 0};
-  if (status >= 500) return {reason:T('r_down'), wait: 2*60*1000};
-  if (status === 0) return {reason:T('r_net'), wait: 0};
-  if (status === 404) return {reason:T('r_404') + ' (⚙)', wait: 0};
-  return {reason:T('r_err') + ' ' + status, wait: 0};
+async function uploadBig(blob,conflict='replace'){
+ const base=FILE_ID?`/me/drive/items/${FILE_ID}`:`/me/drive/root:/${enc(FILE)}`;
+ const s=await G(`${base}:/createUploadSession`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item:{'@microsoft.graph.conflictBehavior':conflict}})});
+ if(!s.ok)throw new Error('Session '+s.status);const {uploadUrl}=await s.json();const CH=327680*20;let r;
+ for(let i=0;i<blob.size;i+=CH){const part=blob.slice(i,Math.min(i+CH,blob.size));r=await fetch(uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${i}-${i+part.size-1}/${blob.size}`},body:part});if(!r.ok&&r.status!==202)throw new Error('Envoi '+r.status)}
+ return r.json();
 }
+async function save(){
+ if(saving){clearTimeout(saveT);saveT=setTimeout(save,500);return}
+ saving=true;pending=false;
+ try{
+  if(MODE==='local'){localStorage.setItem(LKEY,JSON.stringify(D));setSync('ok');return}
+  if(!LOADED){setSync('err');pending=true;toast('Données OneDrive non chargées : rechargez la page avant de modifier.');return}
+  const body=JSON.stringify(D);let j;
+  if(body.length>3800000){j=await uploadBig(new Blob([body],{type:'application/json'}))}
+  else{const h={'Content-Type':'application/json'};if(ETAG)h['If-Match']=ETAG;
+   const url=SHARE?`/drives/${SHARE.driveId}/items/${SHARE.itemId}/content`:(FILE_ID?`/me/drive/items/${FILE_ID}:/content`:`/me/drive/root:/${enc(FILE)}:/content`);
+   const r=await G(url,{method:'PUT',headers:h,body});
+   if(r.status===412){const mine=D;await loadRemote();D=merge(D,mine);saving=false;toast('Modifications d\'un autre poste fusionnées');route();return save()}
+   if(!r.ok)throw new Error(r.status);j=await r.json()}
+  ETAG=j.eTag;setSync('ok');
+  try{localStorage.setItem('crmgpc_backup',JSON.stringify(D))}catch(e){}
+ }catch(e){console.error(e);setSync('err');pending=true}
+ finally{saving=false}
+}
+window.addEventListener('focus',async()=>{if(MODE!=='onedrive'||pending||saving)return;try{const m=await G(`/me/drive/root:/${enc(FILE)}?select=eTag`);if(m.ok){const j=await m.json();if(j.eTag!==ETAG){await loadRemote();route();setSync('ok');toast('Données actualisées')}}processInbox()}catch(e){}});
+window.addEventListener('beforeunload',e=>{if(pending||saving){e.preventDefault();e.returnValue=''}});
 
-async function callProvider(p, messages) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 60000);
-  try {
-    const r = await fetch((keys[p.id] && p.urlKeyed) || p.url, {
-      method:'POST', signal: ctrl.signal,
-      headers: Object.assign({ 'Content-Type':'application/json' }, (keys[p.id] || p.anonKey) ? { 'Authorization':'Bearer ' + (keys[p.id] || p.anonKey) } : {}),
-      body: JSON.stringify({ model:p.model, messages, temperature:0.7 })
-    });
-    const txt = await r.text();
-    if (!r.ok) return { ok:false, status:r.status, body:txt };
-    const j = JSON.parse(txt);
-    const content = j.choices?.[0]?.message?.content;
-    if (!content) return { ok:false, status:500, body:T('r_empty') };
-    return { ok:true, content };
-  } catch (e) {
-    return { ok:false, status:0, body:String(e) };
-  } finally { clearTimeout(timer); }
-}
+/* ================= ACCÈS DONNÉES ================= */
+const cli=id=>D.clients.find(c=>c.id===id);
+const ctOf=id=>D.contrats.filter(c=>c.clientId===id);
+const sinOf=id=>D.sinistres.filter(s=>s.clientId===id);
+const tkOf=id=>D.taches.filter(t=>t.clientId===id);
+const cname=c=>c?[c.nom,c.prenom].filter(Boolean).join(' '):'(client supprimé)';
+function remove(coll,id){D[coll]=D[coll].filter(x=>x.id!==id);D.deleted[id]=Date.now();dirty()}
+function nextEch(c){if(!c.echeance)return null;const d=new Date(c.echeance+'T00:00');if(isNaN(d))return null;const t=today();while(d<t)d.setFullYear(d.getFullYear()+1);return d}
+const daysTo=d=>Math.round((d-today())/864e5);
+const active=c=>(c.statut||'En cours')==='En cours';
+function recalcStatut(c){if(!c)return;const k=D.contrats.filter(x=>x.clientId===c.id);if(!k.length)return;const s=k.some(x=>active(x)||x.statut==='Suspendu')?'Client':k.some(x=>x.statut==='Devis'||x.statut==='En attente')?'Prospect':'Ancien client';if(c.statut!==s){c.statut=s;touch(c)}}
+const partner=k=>(k.intermediaire||'').trim()||((k.compagnie||'(non renseigné)')+' (direct)');
+function bStat(s){const m={'Devis':'b-info','En cours':'b-ok','Client':'b-ok','Prospect':'b-info','Résilié':'b-bad','Ancien client':'b-bad','Sans effet':'b-bad','Suspendu':'b-warn','En attente':'b-warn','Ouvert':'b-warn','En expertise':'b-warn','En attente de pièces':'b-warn','Réglé':'b-ok','Clos':'b-ok','Refusé':'b-bad','Urgente':'b-bad','Haute':'b-warn'};return s?`<span class="bdg ${m[s]||''}">${esc(s)}</span>`:''}
 
-function dateBlock() {
-  const now = new Date();
-  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
-  const d = now.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
-  const h = now.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
-  return '\n\n---\nDATE ACTUELLE (fournie par l\'appareil, elle fait foi) : ' + d + ', ' + h + (tz ? ' (' + tz + ')' : '') + ', année ' + now.getFullYear() + '. '
-    + 'Tes connaissances proviennent de données d\'entraînement plus anciennes : ne prétends jamais que nous sommes à une autre date. '
-    + 'Calcule les âges, délais et échéances à partir de cette date. Tu n\'as pas accès à internet : pour l\'actualité, les élections, les candidats, les prix, les taux ou les lois récentes, '
-    + 'indique la date approximative de tes connaissances, précise que la situation a pu évoluer depuis et invite à vérifier sur une source officielle à jour.';
+/* ================= RECHERCHE GLOBALE ================= */
+function searchAll(q,max=15){
+ const n=norm(q),dg=digits(q);if(n.length<2)return[];const out=[];
+ const hit=(...v)=>v.some(x=>x&&norm(x).includes(n));
+ for(const c of D.clients){if(hit(cname(c),c.prenom+' '+c.nom,c.reference,c.siret,c.email,c.ville,c.gerant)||(dg.length>=4&&(digits(c.tel).includes(dg)||digits(c.tel2).includes(dg)||digits(c.siret).includes(dg))))out.push({t:'Client',l:cname(c),s:[c.reference,c.ville,c.tel].filter(Boolean).join(' · '),h:'#/client/'+c.id})}
+ for(const k of D.contrats){if(hit(k.numero,k.reference,k.produit)){const c=cli(k.clientId);out.push({t:'Contrat',l:(k.numero||k.reference)+' — '+cname(c),s:[k.compagnie,k.branche].filter(Boolean).join(' · '),h:'#/client/'+k.clientId+'/contrats'})}}
+ for(const s of D.sinistres){if(hit(s.numero,s.nature)){const c=cli(s.clientId);out.push({t:'Sinistre',l:(s.numero||s.nature)+' — '+cname(c),s:s.statut||'',h:'#/client/'+s.clientId+'/sinistres'})}}
+ return out.slice(0,max);
 }
-function userContent(text, images, docs) {
-  let t = text;
-  (docs || []).forEach(d => { t += '\n\n[' + d.name + ']\n' + d.text; });
-  if (!images || !images.length) return t;
-  return [{ type:'text', text:t }, ...images.map(u => ({ type:'image_url', image_url:{ url:u } }))];
-}
-async function ask(userText, images, docs) {
-  const hist = history.slice(-20);
-  const withImg = !!(images && images.length) || hist.slice(-6).some(m => m.images && m.images.length);
-  const messages = [{role:'system', content:systemPrompt + GEN_INSTR + MEM_INSTR + memBlock() + dateBlock() + '\n\n---\nLANGUE / LANGUAGE : réponds toujours en ' + LANG_DIRECTIVE[lang] + ', même si les instructions ci-dessus sont rédigées dans une autre langue. Si l\'utilisateur t\'écrit clairement dans une autre langue, réponds dans sa langue.'},
-    ...hist.map((m, i) => ({ role:m.role, content: (m.role === 'user' && i >= hist.length - 6 && (m.images || m.docs)) ? userContent(m.content, m.images, m.docs) : m.content })),
-    {role:'user', content:userContent(userText, images, docs)}];
-  const now = Date.now();
-  const candidates = providers.filter(p => p.enabled && (keys[p.id] || p.noKey) && (!withImg || p.vision));
-  if (!candidates.length) return { error: withImg ? T('att_no_vision') : T('no_ai') };
+let selI=-1;
+$('#q').addEventListener('input',()=>{const r=searchAll($('#q').value);selI=-1;const b=$('#sres');
+ b.innerHTML=r.length?r.map((x,i)=>`<div data-h="${x.h}"><span class="bdg">${x.t}</span> <b>${esc(x.l)}</b><br><small>${esc(x.s)}</small></div>`).join(''):($('#q').value.length>1?'<div class="muted">Aucun résultat</div>':'');b.style.display=b.innerHTML?'block':'none'});
+$('#q').addEventListener('keydown',e=>{const it=[...$('#sres').querySelectorAll('[data-h]')];
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();selI=Math.max(0,Math.min(it.length-1,selI+(e.key==='ArrowDown'?1:-1)));it.forEach((x,i)=>x.classList.toggle('sel',i===selI))}
+ if(e.key==='Enter'){if(it[selI>=0?selI:0]&&it.length===1||selI>=0){location.hash=it[selI>=0?selI:0].dataset.h}else{location.hash='#/clients?q='+encodeURIComponent($('#q').value)}$('#sres').style.display='none'}
+ if(e.key==='Escape')$('#sres').style.display='none'});
+$('#sres').addEventListener('click',e=>{const d=e.target.closest('[data-h]');if(d){location.hash=d.dataset.h;$('#sres').style.display='none';$('#q').value=''}});
+document.addEventListener('click',e=>{if(!e.target.closest('#search'))$('#sres').style.display='none'});
 
-  // D'abord ceux qui ne sont pas en pause, puis ceux en pause en dernier recours
-  const ordered = [...candidates.filter(p => !(cooldown[p.id] > now)), ...candidates.filter(p => cooldown[p.id] > now)];
-  const notes = [];
-  for (const p of ordered) {
-    setStatus(p.name + '…');
-    const res = await callProvider(p, messages);
-    if (res.ok) { delete cooldown[p.id]; persist(); setStatus(''); return { content:res.content, by:p.name, notes }; }
-    const c = classify(res.status, res.body);
-    if (c.wait) cooldown[p.id] = Date.now() + c.wait;
-    let detail = ''; try { const j = JSON.parse(res.body); detail = (Array.isArray(j) ? j[0] : j)?.error?.message || ''; } catch {}
-    notes.push(p.name + ' : ' + c.reason + (detail ? ' (' + detail.slice(0,120) + ')' : '') + ' → ' + T('switch'));
-    persist();
-  }
-  setStatus('');
-  return { error:T('all_fail') + '\n' + notes.join('\n'), notes };
-}
+/* ================= FORMULAIRES ================= */
+function modal(html){$('#mbox').innerHTML=html;$('#modal').style.display='flex';const f=$('#mbox').querySelector('input,select,textarea');f&&f.focus()}
+function closeModal(){$('#modal').style.display='none'}
+$('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+function fieldHtml(f,v,ctx){v=v??'';let i;
+ if(f.t==='select')i=`<select name="${f.k}">${f.o.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+ else if(f.t==='textarea')i=`<textarea name="${f.k}">${esc(v)}</textarea>`;
+ else if(f.t==='contrat')i=`<select name="${f.k}"><option value="">—</option>${ctOf(ctx.clientId).map(c=>`<option value="${c.id}" ${c.id===v?'selected':''}>${esc([c.compagnie,c.branche,c.numero].filter(Boolean).join(' · '))}</option>`).join('')}</select>`;
+ else if(f.t==='client')i=`<select name="${f.k}"><option value="">— Aucun —</option>${[...D.clients].sort((a,b)=>cname(a).localeCompare(cname(b))).map(c=>`<option value="${c.id}" ${c.id===v?'selected':''}>${esc(cname(c))}</option>`).join('')}</select>`;
+ else i=`<input name="${f.k}" type="${f.t==='number'?'text':f.t||'text'}" ${f.t==='number'?'inputmode="decimal"':''} value="${esc(v)}" ${f.list?`list="${f.list}"`:''} ${f.req?'required':''}>`;
+ return `<div class="${f.full?'full':''}"><label>${esc(f.l)}${f.req?' *':''}</label>${i}</div>`}
+function formModal(title,kind,obj,ctx,onSave){
+ modal(`<h3>${esc(title)}</h3><form id="frm" class="form">${F[kind].map(f=>fieldHtml(f,obj[f.k],ctx)).join('')}
+ <datalist id="dlComp">${COMPAGNIES.map(c=>`<option>${c}</option>`).join('')}</datalist><datalist id="dlPart">${[...new Set(D.contrats.map(k=>k.intermediaire).filter(Boolean))].sort().map(c=>`<option>${esc(c)}</option>`).join('')}</datalist><datalist id="dlBr">${BRANCHES.map(c=>`<option>${c}</option>`).join('')}</datalist>
+ <div class="full row"><span class="sp"></span><button type="button" class="btn" onclick="closeModal()">Annuler</button><button class="btn p">Enregistrer</button></div></form>`);
+ $('#frm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);const o={...obj};for(const f of F[kind])o[f.k]=(fd.get(f.k)??'').toString().trim();onSave(touch(o));closeModal();dirty();route()}}
 
-let busy = false;
-async function send() {
-  let text = input.value.trim();
-  if ((!text && !pending.length) || busy) return;
-  if (!text) text = T('att_default');
-  busy = true; $('btnSend').disabled = true;
-  const att = pending.map(a => ({ kind:a.kind, name:a.name, thumb:a.thumb }));
-  const images = pending.filter(a => a.kind === 'image').map(a => a.data);
-  const docs = pending.filter(a => a.kind === 'file').map(a => ({ name:a.name, text:a.text }));
-  pending = []; renderAtt();
-  input.value = ''; autosize();
-  addMsg('user', text, null, att);
-  const wait = addMsg('sys', '…');
-  const res = await ask(text, images, docs);
-  wait.remove();
-  if (res.notes) res.notes.forEach(n => { if (!res.error) addMsg('sys', n); });
-  if (res.error) { addMsg('sys', res.error); }
-  else {
-    const m = extractMemory(res.content);
-    history.push({role:'user', content:text, att:att.map(a => ({ kind:a.kind, name:a.name })), images, docs}, {role:'assistant', content:m.clean, by:res.by});
-    persist(); addMsg('assistant', m.clean, res.by);
-    if (autoSpeak) speak(m.clean);
-    m.added.forEach(t => addMsg('sys', T('memo') + ' ' + t));
-    m.removed.forEach(t => addMsg('sys', T('forgot') + ' ' + t));
-  }
-  busy = false; $('btnSend').disabled = false;
-}
+function editClient(id){const o=id?cli(id):{id:uid(),statut:'Client',type:'Professionnel',createdAt:Date.now(),journal:[]};
+ formModal(id?'Modifier le client':'Nouveau client','client',o,{},x=>{
+  if(!id){const dup=D.clients.find(c=>norm(cname(c))===norm(cname(x)));if(dup&&!confirm('Un client « '+cname(dup)+' » existe déjà. Créer quand même ?'))return;D.clients.push(x);location.hash='#/client/'+x.id}
+  else Object.assign(cli(id),x)})}
+function editContrat(id,clientId){let o=id?D.contrats.find(c=>c.id===id):{id:uid(),clientId,statut:'En cours'};
+ if(!o.clientId){return pickClient(cid=>editContrat(null,cid))}
+ formModal(id?'Modifier le contrat':'Nouveau contrat — '+cname(cli(o.clientId)),'contrat',o,{},x=>{
+  if(!num(x.commission)&&num(x.tauxCom)){const base=num(x.primeHT)||num(x.primeTTC);if(base)x.commission=(base*num(x.tauxCom)/100).toFixed(2)}
+  if(id)Object.assign(o,x);else D.contrats.push(x);recalcStatut(cli(x.clientId))})}
+function editSinistre(id,clientId){let o=id?D.sinistres.find(c=>c.id===id):{id:uid(),clientId,statut:'Ouvert',dateDeclaration:iso(new Date())};
+ if(!o.clientId){return pickClient(cid=>editSinistre(null,cid))}
+ formModal(id?'Modifier le sinistre':'Nouveau sinistre — '+cname(cli(o.clientId)),'sinistre',o,{clientId:o.clientId},x=>{if(id)Object.assign(o,x);else D.sinistres.push(x)})}
+function editTache(id,clientId,preset={}){let o=id?D.taches.find(c=>c.id===id):{id:uid(),clientId:clientId||'',priorite:'Normale',type:'Relance',echeance:iso(new Date()),fait:false,...preset};
+ formModal(id?'Modifier la tâche':'Nouvelle tâche','tache',o,{},x=>{if(id)Object.assign(o,x);else D.taches.push(x)})}
+function pickClient(cb){modal(`<h3>Choisir le client</h3><input id="pk" placeholder="Tapez un nom, une référence…"><div id="pkr" style="max-height:360px;overflow:auto;margin-top:10px"></div>`);
+ const r=()=>{const n=norm($('#pk').value);$('#pkr').innerHTML=D.clients.filter(c=>!n||norm(cname(c)+' '+c.reference).includes(n)).slice(0,40).map(c=>`<div class="fld" style="cursor:pointer" data-id="${c.id}"><b>${esc(cname(c))}</b> <span class="muted">${esc(c.reference||'')}</span></div>`).join('')||'<p class="muted">Aucun client</p>'};
+ $('#pk').oninput=r;r();$('#pkr').onclick=e=>{const d=e.target.closest('[data-id]');if(d){closeModal();cb(d.dataset.id)}}}
+function del(coll,id,label){if(confirm('Supprimer '+label+' ?')){remove(coll,id);route()}}
+function delClient(id){const c=cli(id);if(!confirm(`Supprimer ${cname(c)} et ses ${ctOf(id).length} contrat(s), sinistres et tâches ?\n(Les pièces jointes restent dans OneDrive.)`))return;
+ for(const k of ['contrats','sinistres','taches'])D[k].filter(x=>x.clientId===id).forEach(x=>{D.deleted[x.id]=Date.now()});
+ D.contrats=D.contrats.filter(x=>x.clientId!==id);D.sinistres=D.sinistres.filter(x=>x.clientId!==id);D.taches=D.taches.filter(x=>x.clientId!==id);remove('clients',id);location.hash='#/clients'}
+function toggleTache(id){const t=D.taches.find(x=>x.id===id);t.fait=!t.fait;touch(t);dirty();route()}
 
-// ---------- Réglages ----------
-function renderMemory() {
-  const el = $('memList'); el.innerHTML = '';
-  if (!memory.length) { el.innerHTML = '<div class="hint">' + T('mem_empty') + '</div>'; return; }
-  memory.forEach((m, i) => {
-    const d = document.createElement('div'); d.className = 'mem';
-    d.innerHTML = '<span>' + esc(m.t) + (m.d ? ' <small>' + esc(m.d) + '</small>' : '') + '</span><button data-memdel="' + i + '">✕</button>';
-    el.appendChild(d);
-  });
-}
-function renderSettings() {
-  renderMemory();
-  const list = $('provList'); list.innerHTML = '';
-  const now = Date.now();
-  providers.forEach((p, i) => {
-    const paused = cooldown[p.id] > now;
-    const div = document.createElement('div'); div.className = 'prov';
-    div.innerHTML = `
-      <div class="row">
-        <span class="dot ${(keys[p.id] || p.noKey) ? (paused ? 'ko' : 'ok') : ''}"></span>
-        <span class="name">${i+1}. ${p.name}</span>
-        <button data-up="${i}">↑</button><button data-down="${i}">↓</button>
-        <input type="checkbox" data-en="${i}" ${p.enabled ? 'checked' : ''}>
-      </div>
-      <input type="password" placeholder="${p.noKey ? T('key_opt') : T('key')}" data-key="${p.id}" value="${esc(keys[p.id] || '')}">
-      <div class="row"><input type="text" placeholder="${T('model')}" data-model="${i}" value="${esc(p.model)}"><button data-def="${i}" title="${T('model_def')}" style="margin-top:8px">↺</button></div>
-      <div class="hint">${T(p.help).replace('{l}', '<a href="' + p.link + '" target="_blank">' + p.link.replace(/^https:\/\//, '') + '</a>')}${paused ? '<br>⏸ ' + T('paused') + ' ' + new Date(cooldown[p.id]).toLocaleTimeString() : ''}</div>`;
-    list.appendChild(div);
-  });
-  $('sysPrompt').value = systemPrompt; $('instrTitle').textContent = T('instr').replace('{p}', T(PROFILES[profile].nameKey));
-}
-$('provList').addEventListener('click', e => {
-  const up = e.target.dataset.up, down = e.target.dataset.down;
-  const def = e.target.dataset.def;
-  if (def !== undefined) { const d = DEFAULT_PROVIDERS.find(x => x.id === providers[+def].id); providers[+def].model = d.model; persist(); renderSettings(); return; }
-  if (up !== undefined && +up > 0) { [providers[+up-1], providers[+up]] = [providers[+up], providers[+up-1]]; persist(); renderSettings(); }
-  if (down !== undefined && +down < providers.length-1) { [providers[+down+1], providers[+down]] = [providers[+down], providers[+down+1]]; persist(); renderSettings(); }
-});
-$('provList').addEventListener('change', e => {
-  const t = e.target;
-  if (t.dataset.en !== undefined) providers[+t.dataset.en].enabled = t.checked;
-  if (t.dataset.key) { keys[t.dataset.key] = t.value.trim(); delete cooldown[t.dataset.key]; }
-  if (t.dataset.model !== undefined) { const v = t.value.trim(); providers[+t.dataset.model].model = badModel(v) ? DEFAULT_PROVIDERS.find(x => x.id === providers[+t.dataset.model].id).model : v; }
-  persist();
-});
-$('sysPrompt').addEventListener('change', e => { const v = e.target.value.trim(); if (v && v !== PROFILES[profile].prompt) prompts[profile] = v; else delete prompts[profile]; systemPrompt = v || PROFILES[profile].prompt; persist(); });
-$('btnPromptReset').onclick = () => { delete prompts[profile]; systemPrompt = PROFILES[profile].prompt; persist(); renderSettings(); };
-const sel = $('profile');
-function fillProfiles() { sel.innerHTML = ''; Object.entries(PROFILES).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = T(v.nameKey); sel.appendChild(o); }); sel.value = profile; }
-fillProfiles();
-sel.value = profile;
-sel.onchange = () => { persist(); profile = sel.value; systemPrompt = prompts[profile] || PROFILES[profile].prompt; history = histories[profile] || []; persist(); render(); };
-$('btnSettings').onclick = () => { renderSettings(); $('settings').classList.add('open'); };
-$('btnClose').onclick = () => $('settings').classList.remove('open');
-$('memList').addEventListener('click', e => { const i = e.target.dataset.memdel; if (i !== undefined) { memory.splice(+i, 1); persist(); renderMemory(); } });
-$('memAdd').onclick = () => { if (memAddItem($('memNew').value)) { $('memNew').value = ''; persist(); renderMemory(); } };
-$('memClear').onclick = () => { if (memory.length && window.confirm(T('mem_confirm'))) { memory = []; persist(); renderMemory(); } };
-$('btnReset').onclick = () => { cooldown = {}; persist(); renderSettings(); };
-$('btnNew').onclick = () => { history = []; persist(); render(); };
+/* ================= COPIER / COLLER ================= */
+function clientLines(c){return F.client.filter(f=>f.k!=='notes'&&c[f.k]).map(f=>[f.l,f.t==='date'?fr(c[f.k]):c[f.k]])}
+function copyFiche(id){const c=cli(id);let t=clientLines(c).map(([l,v])=>l+' : '+v).join('\n');
+ const cts=ctOf(id);if(cts.length)t+='\n\nContrats :\n'+cts.map(k=>'- '+[k.compagnie,k.branche,k.numero&&'n° '+k.numero,k.statut].filter(Boolean).join(' · ')).join('\n');copyText(t)}
+function copyTSV(id){const c=cli(id);const L=clientLines(c);copyText(L.map(x=>x[0]).join('\t')+'\n'+L.map(x=>x[1]).join('\t'))}
+function panneau(id){const c=cli(id);const w=window.open('','copieGPC','width=420,height=760,left='+(screen.availWidth-440)+',top=40');if(!w)return alert('Autorisez les fenêtres pop-up pour ce site.');
+ const rows=clientLines(c).map(([l,v])=>({l,v}));
+ const adr=[c.adresse,[c.cp,c.ville].filter(Boolean).join(' ')].filter(Boolean).join(', ');if(adr)rows.push({l:'Adresse complète',v:adr});
+ ctOf(id).forEach(k=>{if(k.numero)rows.push({l:'N° contrat '+(k.compagnie||''),v:k.numero});if(k.dateEffet)rows.push({l:'Date d\'effet '+(k.compagnie||''),v:fr(k.dateEffet)})});
+ w.document.open();w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Copie — ${esc(cname(c))}</title><style>body{font-family:Segoe UI,Arial;margin:0;background:#f3f5f9;font-size:13px}h3{margin:0;padding:12px 14px;background:#14213d;color:#fff;font-size:15px}p{margin:8px 14px;color:#64748b;font-size:12px}button{display:block;width:calc(100% - 20px);margin:6px 10px;text-align:left;border:1px solid #e2e8f0;background:#fff;border-radius:7px;padding:8px 10px;cursor:pointer;font:inherit}button:hover{border-color:#2563eb;background:#eff6ff}button small{display:block;color:#64748b;font-size:11px}button.ok{background:#dcfce7;border-color:#16a34a}</style></head><body><h3>${esc(cname(c))}</h3><p>Cliquez une ligne pour la copier, puis Ctrl+V dans le formulaire de l'extranet.</p>${rows.map(r=>`<button data-v="${esc(r.v)}"><small>${esc(r.l)}</small>${esc(r.v)}</button>`).join('')}</body></html>`);w.document.close();
+ w.document.body.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;try{await w.navigator.clipboard.writeText(v)}catch(_){const a=w.document.createElement('textarea');a.value=v;w.document.body.appendChild(a);a.select();w.document.execCommand('copy');a.remove()}w.document.querySelectorAll('.ok').forEach(x=>x.classList.remove('ok'));b.classList.add('ok')})}
 
-// ---------- Voix ----------
-const CAP = window.Capacitor;
-const IS_APP = !!(CAP && ((CAP.isNativePlatform && CAP.isNativePlatform()) || (CAP.getPlatform && CAP.getPlatform() !== 'web')));
-function hasNative(n) {
-  if (!IS_APP) return false;
-  if (CAP.Plugins && CAP.Plugins[n]) return true;
-  return !!(CAP.nativePromise && (!CAP.PluginHeaders || CAP.PluginHeaders.some(h => h.name === n)));
-}
-function nat(p, m, o) {
-  if (CAP.Plugins && CAP.Plugins[p] && CAP.Plugins[p][m]) return CAP.Plugins[p][m](o || {});
-  return CAP.nativePromise(p, m, o || {});
-}
-const NativeSR = hasNative('SpeechRecognition'), NativeTTS = hasNative('TextToSpeech');
-const WebSR = !IS_APP && (window.SpeechRecognition || window.webkitSpeechRecognition);
-// Voix : meilleure voix installée sur l'appareil (Edge « Natural », Google réseau…)
-let ttsVoice = load('ttsVoice2', 'auto');
-let autoSpeak = load('autoSpeak', false);
-const player = new Audio(); player.preload = 'auto';
-let audioUnlocked = false, speakToken = 0, devVoices = [];   // [{id, name, lang, local, idx}]
-function silentWav() {
-  const n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0));
-  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
-  let bin = ''; b.forEach(x => bin += String.fromCharCode(x)); return 'data:audio/wav;base64,' + btoa(bin);
-}
-function unlockAudio() {   // iPhone : autorise la lecture audio après un geste de l'utilisateur
-  if (audioUnlocked) return; audioUnlocked = true;
-  try { player.src = silentWav(); const pr = player.play(); if (pr) pr.catch(() => {}); } catch {}
-}
-function plain(t) { return stripGen(t).replace(/```[\s\S]*?```/g, ' ').replace(/[*_#`>|]/g, '').replace(/\[(.*?)\]\(.*?\)/g, '$1').replace(/\n+/g, '. ').replace(/(\.\s*){2,}/g, '. ').trim(); }
-function chunks(t, max) {
-  const parts = t.match(/[^.!?;:]+[.!?;:]*\s*/g) || [t]; const out = []; let cur = '';
-  for (const p of parts) { if ((cur + p).length > max && cur) { out.push(cur.trim()); cur = ''; } cur += p; while (cur.length > max) { out.push(cur.slice(0, max)); cur = cur.slice(max); } }
-  if (cur.trim()) out.push(cur.trim()); return out;
-}
-function voiceScore(v) {
-  let s = 0; const n = (v.name + ' ' + v.id).toLowerCase();
-  if (/natural|neural|online|premium|enhanced|wavenet|network|siri/.test(n)) s += 4;
-  if (/google|microsoft|apple/.test(n)) s += 1;
-  if (!v.local) s += 1;
-  if (v.lang.toLowerCase().replace('_', '-') === I18N[lang].bcp.toLowerCase()) s += 1;
-  return s;
-}
-async function loadVoices() {
-  devVoices = [];
-  try {
-    if (NativeTTS) {
-      const r = await nat('TextToSpeech', 'getSupportedVoices');
-      (r && r.voices || []).forEach((v, i) => devVoices.push({ id: v.voiceURI || v.name, name: v.name || v.voiceURI, lang: v.lang || '', local: v.localService !== false, idx: i }));
-    } else if (window.speechSynthesis) {
-      let vs = speechSynthesis.getVoices();
-      if (!vs.length) { await new Promise(r => { speechSynthesis.onvoiceschanged = r; setTimeout(r, 1500); }); vs = speechSynthesis.getVoices(); }
-      vs.forEach((v, i) => devVoices.push({ id: v.voiceURI || v.name, name: v.name, lang: v.lang || '', local: v.localService, idx: i, ref: v }));
-    }
-  } catch {}
-  devVoices = devVoices.filter(v => v.lang.toLowerCase().startsWith(lang)).sort((a, b) => voiceScore(b) - voiceScore(a));
-  fillVoices();
-}
-function pickVoice() { return devVoices.find(v => v.id === ttsVoice) || devVoices[0] || null; }
-function sayOnce(t, v) {
-  return new Promise(res => {
-    const u = new SpeechSynthesisUtterance(t); u.lang = v ? v.lang : I18N[lang].bcp; if (v && v.ref) u.voice = v.ref;
-    u.onend = res; u.onerror = res; speechSynthesis.speak(u);
-  });
-}
-async function stopSpeak() {
-  speakToken++;
-  try { player.pause(); } catch {}
-  try { if (NativeTTS) await nat('TextToSpeech', 'stop'); else if (window.speechSynthesis) speechSynthesis.cancel(); } catch {}
-}
-async function speak(text) {
-  await stopSpeak(); const token = speakToken; const t = plain(text); if (!t) return;
-  if (!devVoices.length) await loadVoices();
-  const v = pickVoice();
-  try {
-    if (NativeTTS) {
-      for (const c of chunks(t, 3500)) { if (token !== speakToken) return; await nat('TextToSpeech', 'speak', Object.assign({ text: c, lang: v ? v.lang.replace('_', '-') : I18N[lang].bcp, rate: 1.0, pitch: 1.0, volume: 1.0, category: 'playback' }, v ? { voice: v.idx } : {})); }
-      return;
-    }
-    if (window.speechSynthesis) { for (const c of chunks(t, 220)) { if (token !== speakToken) return; await sayOnce(c, v); } return; }
-    throw new Error('-');
-  } catch (e) { if (token === speakToken) addMsg('sys', T('tts_fail') + ' ' + (e.message || e)); }
-}
-function setVoiceBtn() { $('btnVoice').textContent = autoSpeak ? '🔊' : '🔇'; }
-$('btnVoice').onclick = () => { unlockAudio(); autoSpeak = !autoSpeak; save('autoSpeak', autoSpeak); setVoiceBtn(); if (!autoSpeak) stopSpeak(); addMsg('sys', autoSpeak ? T('auto_on') : T('auto_off')); };
-setVoiceBtn();
-function fillVoices() {
-  const sel = $('ttsVoice'); sel.innerHTML = '';
-  const o0 = document.createElement('option'); o0.value = 'auto'; o0.textContent = T('voice_auto') + (devVoices[0] ? ' – ' + devVoices[0].name : ''); sel.appendChild(o0);
-  devVoices.forEach(v => { const o = document.createElement('option'); o.value = v.id; o.textContent = v.name + (v.local ? '' : ' ☁'); sel.appendChild(o); });
-  sel.value = devVoices.some(v => v.id === ttsVoice) ? ttsVoice : 'auto';
-}
-$('ttsVoice').onchange = e => { ttsVoice = e.target.value; save('ttsVoice2', ttsVoice); };
-$('ttsTest').onclick = () => { unlockAudio(); speak(T('tts_sample')); };
-loadVoices();
+/* ================= PIÈCES JOINTES (OneDrive) ================= */
+function pjFolder(c){if(!c.pjFolder){c.pjFolder=(cname(c).replace(/[\\/:*?"<>|#%]/g,'').trim().slice(0,60)||'client')+'_'+c.id.slice(-5);touch(c);dirty()}return ROOT+'/Pieces_jointes/'+c.pjFolder}
+async function listPJ(id){const box=$('#pjlist');if(!box)return;
+ if(MODE!=='onedrive'){box.innerHTML='<p class="muted">Connectez OneDrive (Paramètres) pour déposer et consulter les pièces jointes.</p>';return}
+ box.innerHTML='<p class="muted">Chargement…</p>';
+ try{const r=await G(`/me/drive/root:/${enc(pjFolder(cli(id)))}:/children?$top=500&$orderby=lastModifiedDateTime desc`);
+  if(r.status===404){box.innerHTML='<p class="muted">Aucune pièce jointe.</p>';return}
+  const j=await r.json();const it=(j.value||[]).filter(x=>x.file);
+  box.innerHTML=it.length?`<div class="tw"><table><tr><th>Fichier</th><th>Taille</th><th>Modifié le</th><th></th></tr>${it.map(f=>`<tr><td><a href="${esc(f.webUrl)}" target="_blank">📎 ${esc(f.name)}</a></td><td class="nowrap">${(f.size/1024).toFixed(0)} Ko</td><td class="nowrap">${fr(new Date(f.lastModifiedDateTime))}</td><td class="right nowrap"><a class="btn s" href="${esc(f['@microsoft.graph.downloadUrl']||f.webUrl)}">⬇</a> <button class="btn s" data-copy="${esc(f.webUrl)}" title="Copier le lien">🔗</button> <button class="btn s d" onclick="delPJ('${f.id}','${id}')">✕</button></td></tr>`).join('')}</table></div>`:'<p class="muted">Aucune pièce jointe.</p>'}
+ catch(e){box.innerHTML='<p class="muted">Erreur : '+esc(e.message)+'</p>'}}
+const QUEUE=ROOT+'/A_analyser';
+async function putFile(path,f){if(f.size<4e6){const r=await G(`/me/drive/root:/${enc(path)}:/content?@microsoft.graph.conflictBehavior=rename`,{method:'PUT',body:f});if(!r.ok)throw new Error(r.status);return r.json()}return uploadBig(path,f,'rename')}
+async function queueAnalyse(c,item,note){const req={type:'analyse',date:new Date().toISOString(),client:c?{id:c.id,nom:cname(c),siret:c.siret||'',reference:c.reference||''}:null,fichier:{nom:item.name,itemId:item.id,webUrl:item.webUrl,parentPath:(item.parentReference||{}).path||''},note:note||''};
+ await G(`/me/drive/root:/${enc(QUEUE+'/'+iso(new Date())+'_'+uid()+'.json')}:/content`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(req,null,1)})}
+async function uploadPJ(id,files,analyse,note){if(MODE!=='onedrive')return alert('Connectez OneDrive dans Paramètres pour déposer des fichiers.');
+ const c=id?cli(id):null;const folder=c?pjFolder(c):ROOT+'/Documents_divers';let n=0;
+ for(const f of files){toast('Envoi de '+f.name+'…');
+  try{const it=await putFile(folder+'/'+f.name,f);n++;if(analyse)await queueAnalyse(c,it,note)}
+  catch(e){alert('Échec envoi '+f.name+' : '+e.message)}}
+ if(c&&analyse){addJournal(c,n+' document(s) déposé(s) pour analyse et mise à jour de la fiche');dirty()}
+ toast(n+' fichier(s) enregistré(s) dans OneDrive'+(analyse?' — analyse demandée':''));if(id)listPJ(id)}
+function depotGlobal(){modal(`<h3>Déposer un document</h3><div class="form"><div class="full"><label>Client (facultatif)</label><select id="dgc"><option value="">— Je ne sais pas / nouveau client : Claude l'identifiera —</option>${[...D.clients].sort((a,b)=>cname(a).localeCompare(cname(b))).map(c=>`<option value="${c.id}">${esc(cname(c))}</option>`).join('')}</select></div>
+ <div class="full"><label>Précision (facultatif)</label><input id="dgn" placeholder="ex. CP signées, avenant, relevé de commissions, courrier sinistre…"></div>
+ <div class="full"><label><input type="checkbox" id="dga" checked style="width:auto"> Analyser le document et mettre à jour les informations (client, contrat, sinistre, commission)</label></div>
+ <div class="full drop" id="dgd">📂 Glissez-déposez ici ou <u>cliquez pour choisir</u><input type="file" id="dgf" multiple hidden></div></div><div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Fermer</button></div>`);
+ const go=fs=>{const id=$('#dgc').value,a=$('#dga').checked,nt=$('#dgn').value;closeModal();uploadPJ(id,fs,a,nt)};const d=$('#dgd'),fi=$('#dgf');d.onclick=()=>fi.click();fi.onchange=()=>go([...fi.files]);d.ondragover=e=>{e.preventDefault();d.classList.add('ov')};d.ondragleave=()=>d.classList.remove('ov');d.ondrop=e=>{e.preventDefault();go([...e.dataTransfer.files])}}
+async function delPJ(itemId,id){if(!confirm('Supprimer ce fichier de OneDrive ?'))return;await G('/me/drive/items/'+itemId,{method:'DELETE'});listPJ(id)}
+async function openFolder(id){if(MODE!=='onedrive')return;const r=await G(`/me/drive/root:/${enc(pjFolder(cli(id)))}`);if(r.ok){window.open((await r.json()).webUrl,'_blank')}else toast('Dossier vide pour l\'instant')}
 
-let listening = false, webRec = null;
-function micState(on) { listening = on; $('btnMic').classList.toggle('on', on); }
-async function listen() {
-  unlockAudio();
-  if (listening) { try { if (webRec) webRec.stop(); if (NativeSR) await nat('SpeechRecognition', 'stop'); } catch {} micState(false); return; }
-  await stopSpeak();
-  try {
-    if (NativeSR) {
-      const av = await nat('SpeechRecognition', 'available');
-      if (av && av.available === false) throw new Error(T('sr_unavail'));
-      let perm = await nat('SpeechRecognition', 'checkPermissions').catch(() => null);
-      if (!perm || perm.speechRecognition !== 'granted') perm = await nat('SpeechRecognition', 'requestPermissions');
-      if (perm && perm.speechRecognition && perm.speechRecognition !== 'granted') throw new Error(T('mic_denied'));
-      micState(true);
-      const res = await nat('SpeechRecognition', 'start', { language: I18N[lang].bcp, maxResults: 1, prompt: T('speak_prompt'), partialResults: false, popup: true });
-      micState(false);
-      const txt = res && res.matches && res.matches[0];
-      if (txt) { input.value = txt; autosize(); send(); }
-      return;
-    }
-    if (WebSR) {
-      webRec = new WebSR(); webRec.lang = I18N[lang].bcp; webRec.interimResults = true; webRec.maxAlternatives = 1;
-      let finalTxt = '';
-      webRec.onresult = e => { let t = ''; for (const r of e.results) { t += r[0].transcript; if (r.isFinal) finalTxt = t; } input.value = t; autosize(); };
-      webRec.onerror = e => { micState(false); if (e.error !== 'no-speech' && e.error !== 'aborted') addMsg('sys', T('mic') + ' ' + (e.error === 'not-allowed' ? T('mic_br_denied') : e.error)); };
-      webRec.onend = () => { micState(false); if (finalTxt.trim()) send(); };
-      micState(true); webRec.start(); return;
-    }
-    addMsg('sys', T('sr_none'));
-  } catch (e) { micState(false); addMsg('sys', T('mic') + ' ' + (e.message || e)); }
-}
-$('btnMic').onclick = listen;
+/* ================= VUES ================= */
+const V={};
+V.dashboard=()=>{
+ const ca=D.contrats.filter(active),cl=D.clients.filter(c=>c.statut==='Client').length,pr=D.clients.filter(c=>c.statut==='Prospect').length;
+ const prime=ca.reduce((s,c)=>s+num(c.primeTTC),0),com=ca.reduce((s,c)=>s+num(c.commission),0);
+ const sinO=D.sinistres.filter(s=>!['Réglé','Clos','Refusé'].includes(s.statut));
+ const tk=D.taches.filter(t=>!t.fait&&t.echeance&&new Date(t.echeance+'T00:00')<=today());
+ const byC={};ca.forEach(c=>{const k=partner(c);byC[k]=byC[k]||{n:0,com:0,p:0,cies:new Set()};byC[k].n++;byC[k].com+=num(c.commission);byC[k].p+=num(c.primeTTC);if(c.compagnie)byC[k].cies.add(c.compagnie)});
+ const comp=Object.entries(byC).sort((a,b)=>b[1].com-a[1].com||b[1].n-a[1].n);const mx=Math.max(1,...comp.map(x=>x[1].com));
+ const ech=ca.map(c=>({c,d:nextEch(c)})).filter(x=>x.d&&daysTo(x.d)<=75).sort((a,b)=>a.d-b.d);
+ return `<h2>Tableau de bord</h2>${!D.clients.length?`<div class="card"><h3>Premier démarrage</h3>${cfgId()?`<p><b>Si vous devez voir les clients du cabinet, ne chargez rien :</b> connectez d'abord OneDrive avec votre compte Microsoft.</p><button class="btn p" onclick="login()">Se connecter à OneDrive</button><p class="muted" style="margin-top:10px">Le cabinet doit avoir partagé le dossier <b>CRM_GPC</b> avec votre adresse, et vous devez y avoir ajouté un raccourci dans « Mes fichiers ».</p><hr>`:''}<p>Ou chargez une copie : sélectionnez le fichier <b>crm-data.json</b> (dossier CRM_GPC).</p><input type="file" accept=".json" style="width:auto" onchange="this.files[0]&&restoreJSON(this.files[0])"></div>`:''}${MODE==='local'?'<div class="banner">Données enregistrées sur ce navigateur uniquement. <a href="#/parametres">Connecter OneDrive</a> pour les stocker dans le cloud et déposer des pièces jointes.</div>':''}
+ <div class="kpis"><div class="kpi"><span>Clients</span><b>${cl}</b></div><div class="kpi"><span>Prospects</span><b>${pr}</b></div><div class="kpi"><span>Contrats en cours</span><b>${ca.length}</b></div>
+ <div class="kpi"><span>Primes TTC annuelles</span><b>${eur(prime)}</b></div><div class="kpi"><span>Commissions annuelles</span><b>${eur(com)}</b></div>
+ <div class="kpi"><span>Sinistres ouverts</span><b>${sinO.length}</b></div><div class="kpi"><span>Tâches en retard / du jour</span><b style="color:${tk.length?'var(--bad)':''}">${tk.length}</b></div></div>
+ <div class="grid2"><div class="card"><h3>Par partenaire (contrats en cours)</h3>${comp.length?`<table><tr><th>Partenaire</th><th class="right">Contrats</th><th class="right">Commissions</th><th style="width:30%"></th></tr>${comp.map(([k,v])=>`<tr class="clk" onclick="location.hash='#/contrats?part=${encodeURIComponent(k)}'"><td><b>${esc(k)}</b>${v.cies.size&&!/\(direct\)$/.test(k)?`<br><small class="muted">${esc([...v.cies].join(', '))}</small>`:''}</td><td class="right">${v.n}</td><td class="right nowrap">${eur(v.com)}</td><td><div class="bar"><i style="width:${v.com/mx*100}%"></i></div></td></tr>`).join('')}</table>`:'<p class="muted">Aucun contrat.</p>'}</div>
+ <div><div class="card"><h3>Échéances à venir (75 jours)</h3>${ech.length?`<table><tr><th>Échéance</th><th>Client</th><th>Contrat</th><th></th></tr>${ech.slice(0,25).map(({c,d})=>{const n=daysTo(d);return `<tr><td class="nowrap">${fr(d)} <span class="bdg ${n<=60?'b-warn':''}">J-${n}</span></td><td><a href="#/client/${c.clientId}">${esc(cname(cli(c.clientId)))}</a></td><td>${esc(c.compagnie||'')} ${cp(c.numero)}</td><td><button class="btn s" onclick="editTache(null,'${c.clientId}',{titre:'Échéance ${esc((c.compagnie||'').replace(/'/g,''))} ${esc((c.numero||'').replace(/'/g,''))} au ${fr(d)}',type:'Échéance contrat'})">+ tâche</button></td></tr>`}).join('')}</table><p class="muted" style="font-size:12px">Badge orange : moins de 2 mois (délai de préavis usuel).</p>`:'<p class="muted">Aucune échéance renseignée dans les 75 jours.</p>'}</div>
+ <div class="card"><h3>Tâches en retard / du jour</h3>${tk.length?tk.map(t=>`<div class="fld"><input type="checkbox" style="width:auto" onchange="toggleTache('${t.id}')"><span class="v">${esc(t.titre)} ${t.clientId?`— <a href="#/client/${t.clientId}">${esc(cname(cli(t.clientId)))}</a>`:''}</span>${bStat(t.priorite)}<span class="muted nowrap">${fr(t.echeance)}</span></div>`).join(''):'<p class="muted">Rien en retard 👍</p>'}</div></div></div>`};
 
-// ---------- Pièces jointes ----------
-let pending = [];
-const MAX_FILE = 25 * 1024 * 1024, MAX_TEXT = 40000;
-function renderAtt() {
-  const bar = $('attBar'); bar.innerHTML = ''; bar.classList.toggle('on', pending.length > 0);
-  pending.forEach((a, i) => {
-    const c = document.createElement('div'); c.className = 'chip';
-    c.innerHTML = (a.thumb ? '<img src="' + a.thumb + '">' : '📄') + '<span>' + esc(a.name) + '</span><button data-attdel="' + i + '">✕</button>';
-    bar.appendChild(c);
-  });
-}
-$('attBar').addEventListener('click', e => { const i = e.target.dataset.attdel; if (i !== undefined) { pending.splice(+i, 1); renderAtt(); } });
-function readAs(file, how) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr[how](file); }); }
-function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; }); }
-function resize(im, max, q) {
-  const k = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas');
-  c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', q);
-}
-function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
-async function pdfText(buf) {
-  const pdfjs = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
-  pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
-  const doc = await pdfjs.getDocument({ data: buf }).promise; let out = '';
-  for (let i = 1; i <= doc.numPages && out.length < MAX_TEXT; i++) { const pg = await doc.getPage(i); const tc = await pg.getTextContent(); out += tc.items.map(x => x.str).join(' ') + '\n'; }
-  return out;
-}
-async function docxText(buf) {
-  if (!window.mammoth) await loadScript('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js');
-  return (await window.mammoth.extractRawText({ arrayBuffer: buf })).value;
-}
-async function addFiles(files) {
-  for (const f of files) {
-    try {
-      if (f.size > MAX_FILE) { addMsg('sys', T('att_too_big') + ' ' + f.name); continue; }
-      const name = f.name || 'photo.jpg', ext = (name.split('.').pop() || '').toLowerCase();
-      if ((f.type || '').startsWith('image/') || ['jpg','jpeg','png','webp','gif','heic','bmp'].includes(ext)) {
-        const im = await loadImg(await readAs(f, 'readAsDataURL'));
-        pending.push({ kind:'image', name, data: resize(im, 1280, 0.82), thumb: resize(im, 160, 0.7) });
-      } else {
-        setStatus(name + '…'); let text = '';
-        if (ext === 'pdf' || f.type === 'application/pdf') text = await pdfText(await readAs(f, 'readAsArrayBuffer'));
-        else if (ext === 'docx') text = await docxText(await readAs(f, 'readAsArrayBuffer'));
-        else if ((f.type || '').startsWith('text/') || ['txt','csv','md','json','xml','html','htm','rtf','log'].includes(ext)) text = await readAs(f, 'readAsText');
-        else { setStatus(''); addMsg('sys', T('att_unsupported') + ' ' + name); continue; }
-        setStatus('');
-        text = (text || '').replace(/[ \t]+/g, ' ').trim();
-        if (text.length > MAX_TEXT) text = text.slice(0, MAX_TEXT) + '\n' + T('att_trunc');
-        pending.push({ kind:'file', name, text });
-      }
-    } catch (e) { setStatus(''); addMsg('sys', T('att_fail') + ' ' + (f.name || '') + ' (' + (e && e.message || e) + ')'); }
-  }
-  renderAtt();
-}
-$('btnAtt').onclick = e => { e.stopPropagation(); $('attMenu').classList.toggle('on'); };
-document.addEventListener('click', e => { if (!e.target.closest('#attMenu')) $('attMenu').classList.remove('on'); });
-$('attCam').onclick = () => { $('attMenu').classList.remove('on'); $('fileCam').click(); };
-$('attFile').onclick = () => { $('attMenu').classList.remove('on'); $('fileAny').click(); };
-['fileCam', 'fileAny'].forEach(id => $(id).addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) addFiles(fs); }));
+V.clients=(p)=>{const q=p.get('q')||'',st=p.get('st')||'',ty=p.get('ty')||'';const n=norm(q),dg=digits(q);
+ let L=D.clients.filter(c=>(!st||c.statut===st)&&(!ty||c.type===ty)&&(!n||norm([cname(c),c.reference,c.siret,c.email,c.ville,c.gerant].join(' ')).includes(n)||(dg.length>=4&&digits(c.tel+' '+c.siret).includes(dg))||ctOf(c.id).some(k=>norm(k.numero+' '+k.reference).includes(n))));
+ L.sort((a,b)=>cname(a).localeCompare(cname(b)));const lim=+(p.get('lim')||200);
+ const qs=(o)=>{const x=new URLSearchParams(p);for(const k in o)o[k]?x.set(k,o[k]):x.delete(k);return '#/clients?'+x};
+ return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">Clients <span class="muted">(${L.length})</span></h2><span class="sp"></span><button class="btn" onclick="exportXLSX(${JSON.stringify(L.map(c=>c.id)).replace(/"/g,"'")})">⬇ Exporter la liste</button><button class="btn p" onclick="editClient()">+ Client</button></div>
+ <div class="filt"><input id="fq" placeholder="Filtrer…" value="${esc(q)}" onkeydown="if(event.key==='Enter')location.hash='${qs({q:''})}&q='+encodeURIComponent(this.value)">
+ <select onchange="location.hash=this.value"><option value="${qs({st:''})}">Tous statuts</option>${['Client','Prospect','Ancien client'].map(s=>`<option value="${qs({st:s})}" ${s===st?'selected':''}>${s}</option>`).join('')}</select>
+ <select onchange="location.hash=this.value"><option value="${qs({ty:''})}">Tous types</option>${['Professionnel','Particulier'].map(s=>`<option value="${qs({ty:s})}" ${s===ty?'selected':''}>${s}</option>`).join('')}</select></div>
+ <div class="tw"><table><tr><th>Nom / Raison sociale</th><th>Réf.</th><th>Ville</th><th>Téléphone</th><th>Email</th><th class="right">Contrats</th><th class="right">Comm. /an</th><th>Statut</th></tr>
+ ${L.slice(0,lim).map(c=>{const k=ctOf(c.id).filter(active);return `<tr class="clk" onclick="location.hash='#/client/${c.id}'"><td><b>${esc(cname(c))}</b><br><small class="muted">${esc(c.type||'')}${c.activite?' · '+esc(c.activite):''}</small></td><td>${cp(c.reference)}</td><td>${esc(c.ville||'')}</td><td class="nowrap">${cp(c.tel)}</td><td>${cp(c.email)}</td><td class="right">${k.length}</td><td class="right nowrap">${eur(k.reduce((s,x)=>s+num(x.commission),0))}</td><td>${bStat(c.statut)}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">Aucun client. Créez-en un ou importez votre Excel (Import / Export).</td></tr>'}</table></div>
+ ${L.length>lim?`<p><a class="btn" href="${qs({lim:lim+300})}">Afficher plus (${L.length-lim} restants)</a></p>`:''}`};
 
-// ---------- Saisie ----------
-function autosize(){ input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; }
-input.addEventListener('input', autosize);
-input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 700) { e.preventDefault(); send(); } });
-$('btnSend').onclick = () => { unlockAudio(); send(); };
+V.client=(p,id,tab='infos')=>{const c=cli(id);if(!c)return '<p>Client introuvable.</p>';
+ const cts=ctOf(id),sins=sinOf(id),tks=tkOf(id);const T=(k,l)=>`<a href="#/client/${id}/${k}" class="${tab===k?'on':''}">${l}</a>`;
+ let body='';
+ if(tab==='infos')body=`<div class="card"><div class="fields">${F.client.filter(f=>f.k!=='notes').map(f=>`<div class="fld"><label>${esc(f.l)}</label><span class="v">${cp(f.t==='date'?fr(c[f.k]):c[f.k])}</span></div>`).join('')}</div>${c.notes?`<h3 style="margin-top:16px">Notes</h3><div style="white-space:pre-wrap">${esc(c.notes)}</div>`:''}</div>`;
+ if(tab==='contrats')body=`<div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn p" onclick="editContrat(null,'${id}')">+ Contrat</button></div>${ctTable(cts,false)}`;
+ if(tab==='sinistres')body=`<div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn p" onclick="editSinistre(null,'${id}')">+ Sinistre</button></div>${sinTable(sins,false)}`;
+ if(tab==='taches')body=`<div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn p" onclick="editTache(null,'${id}')">+ Tâche</button></div>${tkTable(tks,false)}`;
+ if(tab==='docs'){body=`<div class="drop" id="drop">📂 Glissez-déposez vos fichiers ici (CNI, Kbis, CP, devis, RIB…) ou <u>cliquez pour choisir</u><input type="file" id="fin" multiple hidden></div><div class="row" style="margin-bottom:6px"><label><input type="checkbox" id="anz" checked style="width:auto"> Analyser les documents déposés et mettre à jour la fiche (contrat, sinistre, coordonnées…)</label></div><div class="row" style="margin-bottom:10px"><span class="muted">Stockés dans OneDrive › ${esc(ROOT)}/Pieces_jointes</span><span class="sp"></span><button class="btn" onclick="openFolder('${id}')">Ouvrir le dossier OneDrive</button><button class="btn" onclick="listPJ('${id}')">⟳</button></div><div id="pjlist"></div>`;setTimeout(()=>{const d=$('#drop'),fi=$('#fin');d.onclick=()=>fi.click();fi.onchange=()=>uploadPJ(id,[...fi.files],$('#anz').checked);d.ondragover=e=>{e.preventDefault();d.classList.add('ov')};d.ondragleave=()=>d.classList.remove('ov');d.ondrop=e=>{e.preventDefault();d.classList.remove('ov');uploadPJ(id,[...e.dataTransfer.files],$('#anz').checked)};listPJ(id)})}
+ if(tab==='journal')body=`<div class="card"><textarea id="jt" placeholder="Note d'appel, échange, info…"></textarea><div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn p" onclick="addJ('${id}')">Ajouter au journal</button></div></div>${(c.journal||[]).slice().reverse().map((j,i)=>`<div class="jr"><small>${new Date(j.d).toLocaleString('fr-FR')}</small><div style="white-space:pre-wrap">${esc(j.t)}</div></div>`).join('')||'<p class="muted">Journal vide.</p>'}`;
+ return `<div class="row" style="margin-bottom:6px"><a href="#/clients">← Clients</a></div>
+ <div class="row" style="margin-bottom:14px"><h2 style="margin:0">${cp(cname(c))}</h2>${bStat(c.statut)}<span class="bdg">${esc(c.type||'')}</span>${c.reference?`<span class="muted">Réf. ${cp(c.reference)}</span>`:''}<span class="sp"></span>
+ <button class="btn" onclick="panneau('${id}')" title="Petite fenêtre à placer à côté de l'extranet">📋 Panneau de copie</button><button class="btn" onclick="copyFiche('${id}')">Copier la fiche</button><button class="btn" onclick="copyTSV('${id}')" title="Pour coller dans Excel / Google Sheets">Copier pour tableur</button><button class="btn" onclick="editClient('${id}')">✎ Modifier</button><button class="btn d" onclick="delClient('${id}')">Supprimer</button></div>
+ <div class="tabs">${T('infos','Informations')}${T('contrats','Contrats ('+cts.length+')')}${T('sinistres','Sinistres ('+sins.length+')')}${T('taches','Tâches ('+tks.filter(t=>!t.fait).length+')')}${T('docs','Pièces jointes')}${T('journal','Journal ('+(c.journal||[]).length+')')}</div>${body}`};
+function addJ(id){const t=$('#jt').value.trim();if(!t)return;const c=cli(id);c.journal=c.journal||[];c.journal.push({d:Date.now(),t});touch(c);dirty();route()}
 
-(function () {
-  const ls = $('langSel');
-  Object.entries(I18N).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v.name; ls.appendChild(o); });
-  ls.value = lang;
-  ls.onchange = () => { lang = ls.value; save('lang', lang); applyI18n(); fillProfiles(); loadVoices(); renderSettings(); render(); };
-})();
-applyI18n();
-render();
-if ('serviceWorker' in navigator && !IS_APP && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').catch(() => {}); }
+function ctTable(L,showCli){return `<div class="tw"><table><tr>${showCli?'<th>Client</th>':''}<th>Partenaire / Compagnie</th><th>Branche / produit</th><th>N° contrat</th><th>Effet</th><th>Échéance</th><th class="right">Prime TTC</th><th class="right">Comm.</th><th>Statut</th><th></th></tr>
+ ${L.map(k=>`<tr>${showCli?`<td><a href="#/client/${k.clientId}/contrats">${esc(cname(cli(k.clientId)))}</a></td>`:''}<td><b>${esc(partner(k))}</b>${k.intermediaire?`<br><small class="muted">${esc(k.compagnie||'')}</small>`:''}</td><td>${esc(k.branche||'')}${k.produit?`<br><small class="muted">${esc(k.produit)}</small>`:''}</td><td>${cp(k.numero)}${k.reference?`<br><small class="muted">réf. ${cp(k.reference)}</small>`:''}</td><td class="nowrap">${cp(fr(k.dateEffet))}</td><td class="nowrap">${fr(k.echeance)}</td><td class="right nowrap">${eur(k.primeTTC)}</td><td class="right nowrap">${eur(k.commission)}</td><td>${bStat(k.statut)}</td><td class="right nowrap"><button class="btn s" onclick="editContrat('${k.id}')">✎</button> <button class="btn s d" onclick="del('contrats','${k.id}','ce contrat')">✕</button></td></tr>`).join('')||'<tr><td colspan="10" class="muted">Aucun contrat.</td></tr>'}</table></div>`}
+function sinTable(L,showCli){return `<div class="tw"><table><tr>${showCli?'<th>Client</th>':''}<th>N° sinistre</th><th>Contrat</th><th>Survenance</th><th>Nature</th><th>Gestionnaire</th><th class="right">Estimé</th><th class="right">Réglé</th><th>Statut</th><th></th></tr>
+ ${L.map(s=>{const k=D.contrats.find(x=>x.id===s.contratId);return `<tr>${showCli?`<td><a href="#/client/${s.clientId}/sinistres">${esc(cname(cli(s.clientId)))}</a></td>`:''}<td>${cp(s.numero)}</td><td>${k?esc(k.compagnie||'')+' '+cp(k.numero):''}</td><td class="nowrap">${cp(fr(s.dateSurvenance))}</td><td>${esc(s.nature||'')}${s.description?`<br><small class="muted">${esc(s.description.slice(0,90))}</small>`:''}</td><td>${esc(s.gestionnaire||'')}</td><td class="right nowrap">${eur(s.montantEstime)}</td><td class="right nowrap">${eur(s.montantRegle)}</td><td>${bStat(s.statut)}</td><td class="right nowrap"><button class="btn s" onclick="editSinistre('${s.id}')">✎</button> <button class="btn s d" onclick="del('sinistres','${s.id}','ce sinistre')">✕</button></td></tr>`}).join('')||'<tr><td colspan="10" class="muted">Aucun sinistre.</td></tr>'}</table></div>`}
+function tkTable(L,showCli){L=[...L].sort((a,b)=>(a.fait-b.fait)||String(a.echeance).localeCompare(String(b.echeance)));
+ return `<div class="tw"><table><tr><th></th><th>Tâche</th>${showCli?'<th>Client</th>':''}<th>Pour le</th><th>Type</th><th>Priorité</th><th></th></tr>
+ ${L.map(t=>{const late=!t.fait&&t.echeance&&new Date(t.echeance+'T00:00')<today();return `<tr style="${t.fait?'opacity:.5':''}"><td><input type="checkbox" style="width:auto" ${t.fait?'checked':''} onchange="toggleTache('${t.id}')"></td><td>${t.fait?'<s>':''}${esc(t.titre)}${t.fait?'</s>':''}${t.notes?`<br><small class="muted">${esc(t.notes)}</small>`:''}</td>${showCli?`<td>${t.clientId?`<a href="#/client/${t.clientId}/taches">${esc(cname(cli(t.clientId)))}</a>`:''}</td>`:''}<td class="nowrap" style="${late?'color:var(--bad);font-weight:600':''}">${fr(t.echeance)}</td><td>${esc(t.type||'')}</td><td>${bStat(t.priorite)}</td><td class="right nowrap"><button class="btn s" onclick="editTache('${t.id}')">✎</button> <button class="btn s d" onclick="del('taches','${t.id}','cette tâche')">✕</button></td></tr>`}).join('')||'<tr><td colspan="7" class="muted">Aucune tâche.</td></tr>'}</table></div>`}
+
+V.contrats=(p)=>{const part=p.get('part')||'',comp=p.get('comp')||'',br=p.get('br')||'',st=p.get('st')??'En cours',q=norm(p.get('q')||'');
+ const L=D.contrats.filter(k=>(!part||partner(k)===part)&&(!comp||(k.compagnie||'(non renseignée)')===comp)&&(!br||k.branche===br)&&(!st||(k.statut||'En cours')===st)&&(!q||norm([k.numero,k.reference,k.produit,cname(cli(k.clientId))].join(' ')).includes(q)));
+ const qs=o=>{const x=new URLSearchParams(p);for(const k in o)x.set(k,o[k]);return '#/contrats?'+x};
+ const parts=[...new Set(D.contrats.map(partner))].sort(),comps=[...new Set(D.contrats.map(k=>k.compagnie||'(non renseignée)'))].sort(),brs=[...new Set(D.contrats.map(k=>k.branche).filter(Boolean))].sort();
+ return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">Contrats <span class="muted">(${L.length})</span></h2><span class="sp"></span><span class="muted">Primes : <b>${eur(L.reduce((s,k)=>s+num(k.primeTTC),0))}</b> · Commissions : <b>${eur(L.reduce((s,k)=>s+num(k.commission),0))}</b></span><button class="btn" onclick="exportContrats(${JSON.stringify(L.map(k=>k.id)).replace(/"/g,"'")})">⬇ Exporter</button><button class="btn p" onclick="editContrat()">+ Contrat</button></div>
+ <div class="filt"><input placeholder="N° contrat, réf., client…" value="${esc(p.get('q')||'')}" onkeydown="if(event.key==='Enter')location.hash='${qs({q:''})}'.replace('q=','q='+encodeURIComponent(this.value))">
+ <select onchange="location.hash=this.value"><option value="${qs({part:''})}">Tous partenaires</option>${parts.map(s=>`<option value="${qs({part:s})}" ${s===part?'selected':''}>${esc(s)}</option>`).join('')}</select>
+ <select onchange="location.hash=this.value"><option value="${qs({comp:''})}">Toutes compagnies</option>${comps.map(s=>`<option value="${qs({comp:s})}" ${s===comp?'selected':''}>${esc(s)}</option>`).join('')}</select>
+ <select onchange="location.hash=this.value"><option value="${qs({br:''})}">Toutes branches</option>${brs.map(s=>`<option value="${qs({br:s})}" ${s===br?'selected':''}>${esc(s)}</option>`).join('')}</select>
+ <select onchange="location.hash=this.value"><option value="${qs({st:''})}">Tous statuts</option>${ST_CT.map(s=>`<option value="${qs({st:s})}" ${s===st?'selected':''}>${s}</option>`).join('')}</select></div>${ctTable(L.slice(0,500),true)}`};
+V.sinistres=(p)=>{const st=p.get('st')||'';const L=D.sinistres.filter(s=>!st||(st==='ouverts'?!['Réglé','Clos','Refusé'].includes(s.statut):s.statut===st));
+ return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">Sinistres <span class="muted">(${L.length})</span></h2><span class="sp"></span><select style="width:auto" onchange="location.hash='#/sinistres?st='+encodeURIComponent(this.value)"><option value="">Tous</option><option value="ouverts" ${st==='ouverts'?'selected':''}>Non clos</option>${ST_SIN.map(s=>`<option ${s===st?'selected':''}>${s}</option>`).join('')}</select><button class="btn p" onclick="editSinistre()">+ Sinistre</button></div>${sinTable(L,true)}`};
+V.taches=(p)=>{const all=p.get('all');const L=D.taches.filter(t=>all||!t.fait);
+ const ech=D.contrats.filter(active).map(c=>({c,d:nextEch(c)})).filter(x=>x.d).sort((a,b)=>a.d-b.d).slice(0,60);
+ return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">Tâches & relances</h2><span class="sp"></span><a class="btn" href="#/taches${all?'':'?all=1'}">${all?'Masquer les terminées':'Afficher les terminées'}</a><button class="btn p" onclick="editTache()">+ Tâche</button></div>${tkTable(L,true)}
+ <h3 style="margin-top:22px">Prochaines échéances de contrats</h3><div class="tw"><table><tr><th>Échéance</th><th>Limite préavis (2 mois)</th><th>Client</th><th>Compagnie</th><th>N°</th><th class="right">Prime</th><th></th></tr>${ech.map(({c,d})=>{const pv=new Date(d);pv.setMonth(pv.getMonth()-2);return `<tr><td class="nowrap">${fr(d)}</td><td class="nowrap" style="${pv<today()?'color:var(--mut)':''}">${fr(pv)}</td><td><a href="#/client/${c.clientId}">${esc(cname(cli(c.clientId)))}</a></td><td>${esc(c.compagnie||'')}</td><td>${cp(c.numero)}</td><td class="right">${eur(c.primeTTC)}</td><td><button class="btn s" onclick="editTache(null,'${c.clientId}',{titre:'Relance échéance ${esc((c.compagnie||'').replace(/'/g,''))} ${esc((c.numero||'').replace(/'/g,''))}',type:'Échéance contrat',echeance:'${iso(pv)}'})">+ relance</button></td></tr>`}).join('')||'<tr><td colspan="7" class="muted">Renseignez l\'échéance principale dans les contrats.</td></tr>'}</table></div>`};
+
+/* ================= IMPORT / EXPORT ================= */
+const XLSX_URLS=['https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js','https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'];
+async function needX(){if(!window.XLSX)await loadScript(XLSX_URLS)}
+const fmtRow=(o,fs)=>{const r={};fs.forEach(f=>{let v=o[f.k];if(f.t==='date')v=fr(v);else if(f.t==='number'&&v!==''&&v!=null)v=num(v);r[f.l]=v??''});return r};
+async function exportXLSX(ids){await needX();const set=ids?new Set(ids):null;const cl=D.clients.filter(c=>!set||set.has(c.id));const cids=new Set(cl.map(c=>c.id));
+ const wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(cl.map(c=>fmtRow(c,F.client))),'Clients');
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.contrats.filter(k=>cids.has(k.clientId)).map(k=>({Client:cname(cli(k.clientId)),'Réf. client':cli(k.clientId)?.reference||'',Partenaire:partner(k),...fmtRow(k,F.contrat)}))),'Contrats');
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.sinistres.filter(k=>cids.has(k.clientId)).map(s=>({Client:cname(cli(s.clientId)),...fmtRow({...s,contratId:D.contrats.find(x=>x.id===s.contratId)?.numero||''},F.sinistre)}))),'Sinistres');
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.taches.map(t=>({Client:t.clientId?cname(cli(t.clientId)):'',Fait:t.fait?'Oui':'Non',...fmtRow({...t,clientId:''},F.tache)}))),'Tâches');
+ XLSX.writeFile(wb,'CRM_GPC_'+iso(new Date())+'.xlsx')}
+async function exportContrats(ids){await needX();const s=new Set(ids);const wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.contrats.filter(k=>s.has(k.id)).map(k=>{const c=cli(k.clientId)||{};return {Client:cname(c),'Réf. client':c.reference||'',Type:c.type||'',Téléphone:c.tel||'',Email:c.email||'',...fmtRow(k,F.contrat)}})),'Contrats');XLSX.writeFile(wb,'Contrats_GPC_'+iso(new Date())+'.xlsx')}
+function backupJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='CRM_GPC_sauvegarde_'+iso(new Date())+'.json';a.click()}
+function restoreJSON(f){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.clients)throw 0;if(confirm('Fusionner cette sauvegarde avec les données actuelles ?')){D=merge(D,x);dirty();route();toast('Sauvegarde restaurée')}}catch(e){alert('Fichier invalide')}};r.readAsText(f)}
+
+const TARGETS=[['','— ignorer —'],['c.nom','Client : Nom / Raison sociale'],['c.prenom','Client : Prénom'],['c.reference','Client : Référence'],['c.type','Client : Type (Pro/Particulier)'],['c.gerant','Client : Gérant / contact'],['c.siret','Client : SIRET'],['c.activite','Client : Activité'],['c.adresse','Client : Adresse'],['c.cp','Client : Code postal'],['c.ville','Client : Ville'],['c.tel','Client : Téléphone'],['c.email','Client : Email'],['c.dateNaissance','Client : Date de naissance'],['c.notes','Client : Notes'],
+ ['k.compagnie','Contrat : Compagnie'],['k.intermediaire','Contrat : Intermédiaire'],['k.branche','Contrat : Branche / type'],['k.produit','Contrat : Produit'],['k.numero','Contrat : N° de contrat'],['k.reference','Contrat : Réf. interne'],['k.dateEffet','Contrat : Date d\'effet'],['k.echeance','Contrat : Échéance'],['k.fractionnement','Contrat : Fractionnement'],['k.primeTTC','Contrat : Prime TTC'],['k.primeHT','Contrat : Prime HT'],['k.tauxCom','Contrat : Taux comm. %'],['k.commission','Contrat : Commission €'],['k.statut','Contrat : Statut'],['k.notes','Contrat : Notes']];
+function guess(h){const n=norm(h);const R=[[/raison|^nom|client|assure|souscripteur|societe|entreprise|denomination/,'c.nom'],[/prenom/,'c.prenom'],[/ref.*client|code client|n.? ?client/,'c.reference'],[/siret|siren/,'c.siret'],[/activite|metier|naf/,'c.activite'],[/adresse|rue/,'c.adresse'],[/code postal|^cp$/,'c.cp'],[/ville|commune/,'c.ville'],[/tel|portable|mobile/,'c.tel'],[/mail/,'c.email'],[/naissance/,'c.dateNaissance'],[/gerant|contact/,'c.gerant'],
+  [/compagnie|assureur|porteur/,'k.compagnie'],[/grossiste|intermediaire|partenaire/,'k.intermediaire'],[/branche|type.*contrat|risque|garantie|categorie/,'k.branche'],[/produit|formule/,'k.produit'],[/n.? ?(de )?(contrat|police)|police|contrat/,'k.numero'],[/effet|souscription/,'k.dateEffet'],[/echeance/,'k.echeance'],[/fraction|periodicite/,'k.fractionnement'],[/taux/,'k.tauxCom'],[/commission|com\b|comm/,'k.commission'],[/ht/,'k.primeHT'],[/prime|cotisation|ttc|montant/,'k.primeTTC'],[/statut|etat|situation/,'k.statut']];
+ for(const [r,t] of R)if(r.test(n))return t;return''}
+let IMP=null;
+async function impFile(f){await needX();const buf=await f.arrayBuffer();const wb=XLSX.read(buf,{type:'array',cellDates:true});
+ IMP={wb,sheets:wb.SheetNames.map(n=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true});let hi=rows.findIndex(r=>r.filter(x=>String(x).trim()).length>=2);if(hi<0)hi=0;return {n,rows,hi}})};
+ const hs=[...new Set(IMP.sheets.flatMap(s=>(s.rows[s.hi]||[]).map(h=>String(h).trim()).filter(Boolean)))];IMP.headers=hs;
+ $('#impzone').innerHTML=`<div class="card"><h3>1. Onglets à importer</h3>${IMP.sheets.map((s,i)=>`<label style="display:block"><input type="checkbox" style="width:auto" class="shk" value="${i}" ${s.rows.length>s.hi+1?'checked':''}> ${esc(s.n)} <span class="muted">(${Math.max(0,s.rows.length-s.hi-1)} lignes)</span></label>`).join('')}
+ <label style="display:block;margin-top:8px"><input type="checkbox" style="width:auto" id="shcomp" checked> Si la colonne Compagnie est vide, utiliser le <b>nom de l'onglet</b> comme compagnie</label></div>
+ <div class="card"><h3>2. Correspondance des colonnes</h3><p class="muted">Vérifiez la colonne cible de chaque en-tête de votre fichier.</p><div class="form">${hs.map((h,i)=>`<div><label>${esc(h)}</label><select class="mp" data-h="${esc(h)}">${TARGETS.map(([v,l])=>`<option value="${v}" ${guess(h)===v?'selected':''}>${l}</option>`).join('')}</select></div>`).join('')}</div>
+ <p><label><input type="checkbox" style="width:auto" id="dedup" checked> Regrouper les lignes d'un même client (même nom) en une seule fiche avec plusieurs contrats</label></p>
+ <div class="row"><span class="sp"></span><button class="btn p" onclick="impRun()">Importer</button></div></div>`}
+function toISO(v){if(v instanceof Date)return iso(v);const s=String(v).trim();let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);if(/^\d{5}$/.test(s)){return iso(new Date(Date.UTC(1899,11,30)+(+s)*864e5))}return s}
+function impRun(){const map={};document.querySelectorAll('.mp').forEach(s=>{if(s.value)map[s.dataset.h]=s.value});
+ if(!Object.values(map).includes('c.nom'))return alert('Indiquez au moins la colonne « Client : Nom ».');
+ const useSheet=$('#shcomp').checked,dd=$('#dedup').checked;const idx=new Map(D.clients.map(c=>[norm(cname(c)),c]));let nc=0,nk=0;
+ const dateK=new Set(['c.dateNaissance','k.dateEffet','k.echeance']);
+ document.querySelectorAll('.shk:checked').forEach(cb=>{const s=IMP.sheets[+cb.value];const H=(s.rows[s.hi]||[]).map(h=>String(h).trim());
+  for(const r of s.rows.slice(s.hi+1)){const c={},k={};H.forEach((h,i)=>{const t=map[h];if(!t)return;let v=r[i];if(v===''||v==null)return;v=dateK.has(t)?toISO(v):(v instanceof Date?fr(iso(v)):String(v).trim());const [o,f]=t.split('.');(o==='c'?c:k)[f]=(o==='c'?c:k)[f]?(o==='c'?c:k)[f]+' '+v:v});
+   if(!c.nom)continue;if(c.type&&/part/i.test(c.type))c.type='Particulier';else if(c.type)c.type='Professionnel';
+   let cl=dd?idx.get(norm([c.nom,c.prenom].filter(Boolean).join(' '))):null;
+   if(!cl){cl=touch({id:uid(),statut:'Client',type:c.type||'Professionnel',createdAt:Date.now(),journal:[],...c});D.clients.push(cl);idx.set(norm(cname(cl)),cl);nc++}
+   else{for(const f in c)if(!cl[f])cl[f]=c[f];touch(cl)}
+   if(Object.keys(k).length){if(!k.compagnie&&useSheet)k.compagnie=s.n;
+    if(k.statut){const st=norm(k.statut);k.statut=/resili/.test(st)?'Résilié':/suspen/.test(st)?'Suspendu':/sans effet|annul/.test(st)?'Sans effet':/attente/.test(st)?'En attente':'En cours'}
+    ['primeTTC','primeHT','commission','tauxCom'].forEach(f=>{if(k[f]!=null)k[f]=String(num(k[f]))});
+    if(k.numero&&D.contrats.some(x=>x.numero===k.numero&&x.clientId===cl.id))continue;
+    D.contrats.push(touch({id:uid(),clientId:cl.id,statut:'En cours',...k}));nk++}}});
+ dirty();$('#impzone').innerHTML=`<div class="card"><b>Import terminé :</b> ${nc} client(s) créé(s), ${nk} contrat(s) ajouté(s). <a href="#/clients">Voir les clients</a></div>`;toast('Import terminé')}
+V.import=()=>`<h2>Import / Export</h2>
+ <div class="card"><h3>Importer un fichier Excel ou CSV</h3><p class="muted">Par exemple votre fichier CRM_Clients_GPC.xlsx. Tous les onglets sont lus ; vous choisissez ensuite la correspondance des colonnes.</p><input type="file" accept=".xlsx,.xls,.csv" onchange="this.files[0]&&impFile(this.files[0]).catch(e=>alert(e.message))" style="width:auto"></div><div id="impzone"></div>
+ <div class="card"><h3>Exporter</h3><div class="row"><button class="btn p" onclick="exportXLSX()">⬇ Tout exporter en Excel (clients, contrats, sinistres, tâches)</button><button class="btn" onclick="backupJSON()">⬇ Sauvegarde complète (.json)</button><label class="btn">⬆ Restaurer une sauvegarde<input type="file" accept=".json" hidden onchange="this.files[0]&&restoreJSON(this.files[0])"></label></div></div>`;
+
+V.parametres=()=>{const cid=cfgId();const url=REDIR();const httpOK=location.protocol.startsWith('http');
+ return `<h2>Paramètres — stockage OneDrive</h2>
+ <div class="card"><h3>État</h3>${MODE==='onedrive'?`<p>✅ Connecté à OneDrive : <b>${esc(account.username)}</b><br>Fichier : <code>OneDrive › ${FILE}</code> · Pièces jointes : <code>OneDrive › ${ROOT}/Pieces_jointes</code></p><button class="btn" onclick="logout()">Se déconnecter</button>`:`<p>💾 Mode local (navigateur). ${D.clients.length} client(s) en local.</p>${cid?`<button class="btn p" onclick="login()">Se connecter avec un compte Microsoft</button>`:''}`}</div>
+ <div class="card"><h3>ID d'application Microsoft (à faire une seule fois)</h3>
+ <div class="row"><input id="cid" value="${esc(cid)}" placeholder="ex : 1a2b3c4d-…" style="max-width:420px"><button class="btn p" onclick="localStorage.setItem('${CFG_ID}',$('#cid').value.trim());location.reload()">Enregistrer</button></div>
+ <ol style="margin-top:14px"><li>Allez sur <a href="https://entra.microsoft.com" target="_blank">entra.microsoft.com</a> (ou portal.azure.com) connecté avec <b>gpc@gpcassurances.com</b>.</li>
+ <li>Menu <b>Applications › Inscriptions d'applications › Nouvelle inscription</b>. Nom : <i>CRM GPC</i>.</li>
+ <li>Types de comptes : <b>Comptes dans un annuaire organisationnel et comptes Microsoft personnels</b>.</li>
+ <li>URI de redirection : plateforme <b>Application monopage (SPA)</b>, adresse :<br><code>${esc(url)}</code> <button class="btn s" data-copy="${esc(url)}">Copier</button>${httpOK?'':'<br><span style="color:var(--bad)">⚠ La page est ouverte comme fichier local : l\'adresse doit être https://… (hébergement) ou http://localhost. Voir ci-dessous.</span>'}</li>
+ <li>Cliquez <b>Inscrire</b>, copiez l'<b>ID d'application (client)</b> et collez-le ci-dessus.</li>
+ <li>Dans <b>Autorisations des API</b>, vérifiez <i>Microsoft Graph › User.Read</i> et ajoutez <i>Files.ReadWrite</i> (délégué).</li>
+ <li>Revenez ici, cliquez <b>Se connecter</b>.</li></ol>
+ <p class="muted">Hébergement de la page : la connexion Microsoft exige une adresse web. Le plus simple : la mettre sur votre site gpcassurances.com, sur GitHub Pages, ou la lancer en local avec <code>python -m http.server 8080</code> puis ouvrir <code>http://localhost:8080/crm-gpc.html</code>. La page ne contient aucune donnée : tout est dans votre OneDrive.</p>
+ <p class="muted">Votre assistante : elle se connecte avec le même compte, ou partagez-lui le dossier <code>${ROOT}</code>. Les modifications faites en même temps sur deux postes sont fusionnées automatiquement.</p></div>
+ ${MODE==='onedrive'&&localStorage.getItem(LKEY)?`<div class="card"><h3>Données locales trouvées</h3><p>Des données saisies en mode local existent sur ce navigateur.</p><button class="btn p" onclick="D=merge(D,JSON.parse(localStorage.getItem('${LKEY}')));dirty();localStorage.removeItem('${LKEY}');route();toast('Données transférées vers OneDrive')">Transférer vers OneDrive</button></div>`:''}`};
+
+
+/* ================= INTÉGRATION AUTOMATIQUE (dossier OneDrive CRM_GPC/A_integrer) ================= */
+const INBOX=ROOT+'/A_integrer';
+function findClient(m){if(!m)return null;const sd=digits(m.siret).slice(0,9);
+ return (sd.length===9&&D.clients.find(c=>digits(c.siret).slice(0,9)===sd))||D.clients.find(c=>norm(cname(c))===norm([m.nom,m.prenom].filter(Boolean).join(' ')))||D.clients.find(c=>norm(c.nom)===norm(m.nom))||null}
+function upsertClient(m,src){let c=findClient(m);if(!c){c=touch({id:uid(),statut:'Client',type:m.siret?'Professionnel':'Particulier',createdAt:Date.now(),journal:[]});D.clients.push(c)}
+ for(const f of F.client.map(x=>x.k))if(m[f]!==undefined&&m[f]!==''&&f!=='notes')c[f]=String(m[f]);if(m.notes)c.notes=[c.notes,m.notes].filter(Boolean).join('\n');if(m.pjFolder&&!c.pjFolder)c.pjFolder=m.pjFolder;touch(c);return c}
+function addJournal(c,t){c.journal=c.journal||[];c.journal.push({d:Date.now(),t});touch(c)}
+function applyUpdate(u,fname){let n=0;const src=u.source||fname;
+ for(const m of u.clients||[]){const c=upsertClient(m);addJournal(c,'Intégré automatiquement ('+src+')');n++}
+ for(const k of u.contrats||[]){const c=upsertClient(k.client||{});let x=k.numero&&D.contrats.find(z=>z.numero&&norm(z.numero)===norm(k.numero));
+  if(!x){x={id:uid(),clientId:c.id,statut:'En cours'};D.contrats.push(x)}
+  for(const f of F.contrat.map(y=>y.k))if(k[f]!==undefined&&k[f]!==''&&f!=='notes')x[f]=String(k[f]);if(k.notes)x.notes=[x.notes,k.notes].filter(Boolean).join(' · ');
+  if(!x.echeance&&x.dateEffet&&x.statut==='En cours')x.echeance=x.dateEffet;touch(x);addJournal(c,'Contrat '+(x.compagnie||'')+' '+(x.numero||'')+' : '+(k.evenement||'mise à jour')+' ('+src+')');n++}
+ for(const s of u.sinistres||[]){const c=upsertClient(s.client||{});let x=s.numero&&D.sinistres.find(z=>z.numero&&norm(z.numero)===norm(s.numero));
+  if(!x){x={id:uid(),clientId:c.id,statut:'Ouvert'};D.sinistres.push(x)}
+  if(s.contratNumero){const k=D.contrats.find(z=>norm(z.numero)===norm(s.contratNumero));if(k)x.contratId=k.id}
+  for(const f of F.sinistre.map(y=>y.k))if(s[f]!==undefined&&s[f]!==''&&f!=='contratId'&&f!=='description')x[f]=String(s[f]);if(s.description)x.description=[x.description,new Date().toLocaleDateString('fr-FR')+' : '+s.description].filter(Boolean).join('\n');
+  touch(x);addJournal(c,'Sinistre '+(x.numero||'')+' : '+(s.evenement||'mise à jour')+' ('+src+')');n++}
+ for(const cm of u.commissions||[]){const x=D.contrats.find(z=>z.numero&&norm(z.numero)===norm(cm.numero));if(!x)continue;
+  if(cm.commissionAnnuelle!==undefined)x.commission=String(cm.commissionAnnuelle);
+  x.notes=[x.notes,'Commission '+(cm.periode||'')+' : '+eur(cm.montant)+(cm.statut?' ('+cm.statut+')':'')].filter(Boolean).join(' · ');touch(x);n++}
+ for(const t of u.taches||[]){const c=t.client?findClient(t.client):null;D.taches.push(touch({id:uid(),clientId:c?c.id:'',titre:t.titre,echeance:t.echeance||iso(new Date()),type:t.type||'Autre',priorite:t.priorite||'Normale',notes:t.notes||'',fait:false}));n++}
+ for(const j of u.journal||[]){const c=findClient(j.client);if(c){addJournal(c,j.t);n++}}
+D.clients.forEach(recalcStatut);
+ return n}
+async function processInbox(){if(MODE!=='onedrive'||!LOADED)return;
+ try{const r=await G(`/me/drive/root:/${enc(INBOX)}:/children?$top=200`);if(!r.ok)return;const files=((await r.json()).value||[]).filter(f=>f.file&&/\.json$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name));if(!files.length)return;
+  let dest=await G(`/me/drive/root:/${enc(INBOX+'/Traites')}`);if(dest.status===404)dest=await G(`/me/drive/root:/${enc(INBOX)}:/children`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Traites',folder:{}})});const did=(await dest.json()).id;
+  let tot=0;for(const f of files){try{const c=await G(`/me/drive/items/${f.id}/content`);const u=JSON.parse(await c.text());tot+=applyUpdate(u,f.name);
+    await G(`/me/drive/items/${f.id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({parentReference:{id:did}})})}catch(e){console.error('[CRM] fichier à intégrer illisible',f.name,e)}}
+  if(tot){dirty();route();toast(tot+' mise(s) à jour intégrée(s) automatiquement')}}catch(e){console.error(e)}}
+
+/* ================= ROUTEUR ================= */
+function route(){const h=location.hash.slice(2)||'dashboard';const [path,qs]=h.split('?');const parts=path.split('/');const p=new URLSearchParams(qs||'');
+ const v=parts[0];document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===(v==='client'?'clients':v)));
+ const fn=V[v]||V.dashboard;const y=window.scrollY;$('#main').innerHTML=fn(p,parts[1],parts[2]);if(route.last===location.hash)window.scrollTo(0,y);route.last=location.hash}
+window.addEventListener('hashchange',route);
+
+(async function init(){
+ try{if(await initMsal()){MODE='onedrive';$('#acct').innerHTML='☁ '+esc(account.username);await loadRemote()}}
+ catch(e){console.error(e);if(MODE==='onedrive'){const msg=String(e.message||'');let aide='Vérifiez que le dossier a bien été accepté dans OneDrive.';if(/401|403/.test(msg))aide='Le dossier CRM_GPC n\'est pas partagé avec ce compte Microsoft, ou le raccourci n\'a pas été ajouté dans « Mes fichiers ».';if(/404/.test(msg))aide='Le fichier crm-data.json n\'est pas visible dans ce OneDrive : ouvrez Partagés › CRM_GPC › « Ajouter un raccourci vers Mes fichiers », puis réessayez.';$('#main').innerHTML=`<div class="banner">⚠ Données OneDrive non chargées (${esc(msg)}). ${esc(aide)} Aucune modification n'est enregistrée tant que ce n'est pas réglé. <button class="btn p" onclick="location.reload()">Réessayer</button> <a class="btn" href="#/parametres">Paramètres</a></div>`;setSync('err');return}else toast('Connexion OneDrive impossible, mode local')}
+ if(MODE==='local'){try{D=Object.assign(empty(),JSON.parse(localStorage.getItem(LKEY)||'null')||{})}catch(e){}$('#acct').innerHTML='💾 Mode local<br><a href="#/parametres" style="color:#93c5fd">Connecter OneDrive</a>'}
+ setSync('ok');route();processInbox()})();
 </script>
 </body>
 </html>
