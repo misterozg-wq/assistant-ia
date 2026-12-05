@@ -76,6 +76,7 @@ body.r-gestion [onclick*="del("],body.r-gestion [onclick*="delClient"],body.r-ge
    <a href="#/contrats" data-n="contrats">📄 Contrats</a>
    <a href="#/sinistres" data-n="sinistres">⚠️ Sinistres</a>
    <a href="#/taches" data-n="taches">✅ Tâches & échéances</a>
+   <a href="#/partenaires" data-n="partenaires">🤝 Partenaires</a>
    <a href="#/import" data-n="import">⇅ Import / Export</a>
    <a href="#/parametres" data-n="parametres">⚙️ Paramètres</a>
   </nav>
@@ -201,6 +202,20 @@ const F={
   {k:'echeance',l:'À faire pour le',t:'date'},
   {k:'type',l:'Type',t:'select',o:['Relance','Appel','Email','RDV','Échéance contrat','Sinistre','Autre']},
   {k:'priorite',l:'Priorité',t:'select',o:['Normale','Haute','Urgente']},
+  {k:'notes',l:'Notes',t:'textarea',full:1}],
+ partenaire:[
+  {k:'nom',l:'Partenaire',req:1},
+  {k:'type',l:'Type',t:'select',o:['Courtier grossiste','Compagnie (en direct)','Plateforme / comparateur','Autre']},
+  {k:'compagnies',l:'Compagnies porteuses du risque',full:1},
+  {k:'codeCourtier',l:'Code courtier / intermédiaire'},
+  {k:'identifiant',l:'Identifiant extranet (pas de mot de passe ici)'},
+  {k:'extranet',l:'Adresse de l\'extranet (URL)',full:1},
+  {k:'adresse',l:'Adresse',full:1},{k:'cp',l:'Code postal'},{k:'ville',l:'Ville'},
+  {k:'tel',l:'Téléphone standard / courtiers'},{k:'email',l:'Email courtiers / général'},
+  {k:'telProduction',l:'Téléphone production'},{k:'emailProduction',l:'Email production'},
+  {k:'telSinistres',l:'Téléphone sinistres'},{k:'emailSinistres',l:'Email sinistres'},
+  {k:'telCompta',l:'Téléphone comptabilité'},{k:'emailCompta',l:'Email comptabilité / commissions'},
+  {k:'interlocuteur',l:'Interlocuteur(s)',full:1},
   {k:'notes',l:'Notes',t:'textarea',full:1}]
 };
 
@@ -213,7 +228,7 @@ const ROOT='CRM_GPC', FILE=ROOT+'/crm-data.json';
 const GPC_TENANT='https://login.microsoftonline.com/gpcassurances.com', GPC_SHARE={d:'b!4aYdMCyzOUyAYUuO6WSdtLCpjtFnntxLoqy93XBm3ZrAATeJcmIPQrjtpf9R5A5u',f:'01UFU6LDNHHDT6LULSIZB2FUBNHTNP76ST'};
 const AUTH=()=>localStorage.getItem('crmgpc_auth')||'https://login.microsoftonline.com/common';
 let SCOPES=['User.Read','Files.ReadWrite'];
-const empty=()=>({clients:[],contrats:[],sinistres:[],taches:[],deleted:{},v:1});
+const empty=()=>({clients:[],contrats:[],sinistres:[],taches:[],partenaires:[],deleted:{},v:1});
 let D=empty(), MODE='local', ETAG=null, saveT=null, saving=false, pending=false;
 let msalApp=null, account=null;
 
@@ -262,7 +277,7 @@ async function token(){if(localStorage.getItem('crmgpc_share'))SCOPES=['User.Rea
 async function G(path,opt={}){const t=await token();return fetch(path.startsWith('http')?path:'https://graph.microsoft.com/v1.0'+path,{...opt,headers:{Authorization:'Bearer '+t,...(opt.headers||{})}})}
 
 function merge(a,b){const out=empty();out.deleted={...(a.deleted||{}),...(b.deleted||{})};
- for(const k of ['clients','contrats','sinistres','taches']){const m=new Map();for(const x of [...(a[k]||[]),...(b[k]||[])]){const p=m.get(x.id);if(!p||(x.updatedAt||0)>(p.updatedAt||0))m.set(x.id,x)}out[k]=[...m.values()].filter(x=>!out.deleted[x.id])}return out}
+ for(const k of ['clients','contrats','sinistres','taches','partenaires']){const m=new Map();for(const x of [...(a[k]||[]),...(b[k]||[])]){const p=m.get(x.id);if(!p||(x.updatedAt||0)>(p.updatedAt||0))m.set(x.id,x)}out[k]=[...m.values()].filter(x=>!out.deleted[x.id])}return out}
 
 let LOADED=false;
 async function loadRemote(){
@@ -325,6 +340,7 @@ function searchAll(q,max=15){
  const hit=(...v)=>v.some(x=>x&&norm(x).includes(n));
  for(const c of D.clients){if(hit(cname(c),c.prenom+' '+c.nom,c.reference,c.siret,c.email,c.ville,c.gerant)||(dg.length>=4&&(digits(c.tel).includes(dg)||digits(c.tel2).includes(dg)||digits(c.siret).includes(dg))))out.push({t:'Client',l:cname(c),s:[c.reference,c.ville,c.tel].filter(Boolean).join(' · '),h:'#/client/'+c.id})}
  for(const k of D.contrats){if(hit(k.numero,k.reference,k.produit,k.compagnie,k.intermediaire)){const c=cli(k.clientId);out.push({t:'Contrat',l:(k.numero||k.reference)+' — '+cname(c),s:[k.compagnie,k.branche].filter(Boolean).join(' · '),h:'#/client/'+k.clientId+'/contrats'})}}
+ for(const r of D.partenaires||[]){if(hit(r.nom,r.compagnies,r.codeCourtier,r.identifiant,r.interlocuteur,r.email,r.emailSinistres,r.emailProduction,r.emailCompta)||(dg.length>=4&&[r.tel,r.telProduction,r.telSinistres,r.telCompta].some(t=>digits(t).includes(dg))))out.push({t:'Partenaire',l:r.nom,s:[r.codeCourtier,r.tel].filter(Boolean).join(' · '),h:'#/partenaire/'+r.id})}
  for(const s of D.sinistres){if(hit(s.numero,s.nature)){const c=cli(s.clientId);out.push({t:'Sinistre',l:(s.numero||s.nature)+' — '+cname(c),s:s.statut||'',h:'#/client/'+s.clientId+'/sinistres'})}}
  return out.slice(0,max);
 }
@@ -369,6 +385,8 @@ function editContrat(id,clientId){if(!can('edit'))return deny();let o=id?D.contr
 function editSinistre(id,clientId){if(!can('edit'))return deny();let o=id?D.sinistres.find(c=>c.id===id):{id:uid(),clientId,statut:'Ouvert',dateDeclaration:iso(new Date())};
  if(!o.clientId){return pickClient(cid=>editSinistre(null,cid))}
  formModal(id?'Modifier le sinistre':'Nouveau sinistre — '+cname(cli(o.clientId)),'sinistre',o,{clientId:o.clientId},x=>{if(id)Object.assign(o,x);else D.sinistres.push(x)})}
+function editPartenaire(id){if(!can('edit'))return deny();D.partenaires=D.partenaires||[];const o=id?D.partenaires.find(r=>r.id===id):{id:uid(),type:'Courtier grossiste'};
+ formModal(id?'Modifier le partenaire':'Nouveau partenaire','partenaire',o,{},x=>{if(id)Object.assign(o,x);else{if(D.partenaires.find(r=>norm(r.nom)===norm(x.nom))&&!confirm('Ce partenaire existe déjà. Créer quand même ?'))return;D.partenaires.push(x);location.hash='#/partenaire/'+x.id}})}
 function editTache(id,clientId,preset={}){if(!can('edit'))return deny();let o=id?D.taches.find(c=>c.id===id):{id:uid(),clientId:clientId||'',priorite:'Normale',type:'Relance',echeance:iso(new Date()),fait:false,...preset};
  formModal(id?'Modifier la tâche':'Nouvelle tâche','tache',o,{},x=>{if(id)Object.assign(o,x);else D.taches.push(x)})}
 function pickClient(cb){modal(`<h3>Choisir le client</h3><input id="pk" placeholder="Tapez un nom, une référence…"><div id="pkr" style="max-height:360px;overflow:auto;margin-top:10px"></div>`);
@@ -491,6 +509,15 @@ V.contrats=(p)=>{const part=p.get('part')||'',comp=p.get('comp')||'',br=p.get('b
  <select onchange="location.hash=this.value"><option value="${qs({st:''})}">Tous statuts</option>${ST_CT.map(s=>`<option value="${qs({st:s})}" ${s===st?'selected':''}>${s}</option>`).join('')}</select></div>${ctTable(L.slice(0,500),true)}`};
 V.sinistres=(p)=>{const st=p.get('st')||'';const L=D.sinistres.filter(s=>!st||(st==='ouverts'?!['Réglé','Clos','Refusé'].includes(s.statut):s.statut===st));
  return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">Sinistres <span class="muted">(${L.length})</span></h2><span class="sp"></span><select style="width:auto" onchange="location.hash='#/sinistres?st='+encodeURIComponent(this.value)"><option value="">Tous</option><option value="ouverts" ${st==='ouverts'?'selected':''}>Non clos</option>${ST_SIN.map(s=>`<option ${s===st?'selected':''}>${s}</option>`).join('')}</select><button class="btn p" onclick="editSinistre()">+ Sinistre</button></div>${sinTable(L,true)}`};
+const partStats=r=>{const n=norm(r.nom);const L=D.contrats.filter(k=>norm(k.intermediaire||'')===n||(!k.intermediaire&&norm(k.compagnie||'')===n));return {n:L.filter(active).length,com:L.filter(active).reduce((a,k)=>a+num(k.commission),0)}};
+V.partenaires=(p)=>{const q=norm(p.get('q')||'');const L=(D.partenaires||[]).filter(r=>!q||norm(Object.values(r).join(' ')).includes(q)).sort((a,b)=>(a.nom||'').localeCompare(b.nom||''));
+ return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">Partenaires (${L.length})</h2><span class="sp"></span><input placeholder="Filtrer…" value="${esc(p.get('q')||'')}" onchange="location.hash='#/partenaires?q='+encodeURIComponent(this.value)"><button class="btn p" onclick="editPartenaire()">+ Partenaire</button></div>
+ <div class="tw"><table><tr><th>Partenaire</th><th>Type</th><th>Code courtier</th><th>Identifiant</th><th>Téléphone</th><th>Email</th><th>Extranet</th><th class="right">Contrats en cours</th></tr>${L.map(r=>{const st=partStats(r);return `<tr class="clk" onclick="if(!event.target.closest('.cp,a'))location.hash='#/partenaire/${r.id}'"><td><b>${esc(r.nom)}</b>${r.compagnies?`<br><small class="muted">${esc(r.compagnies)}</small>`:''}</td><td>${esc(r.type||'')}</td><td>${cp(r.codeCourtier)}</td><td>${cp(r.identifiant)}</td><td class="nowrap">${cp(r.tel)}</td><td>${cp(r.email)}</td><td>${r.extranet?`<a href="${esc(r.extranet)}" target="_blank" rel="noopener">ouvrir ↗</a>`:''}</td><td class="right">${st.n}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">Aucun partenaire.</td></tr>'}</table></div>
+ <p class="muted" style="margin-top:10px">🔒 Les mots de passe ne sont jamais enregistrés dans le CRM : gardez-les dans votre gestionnaire de mots de passe (navigateur, Bitwarden…).</p>`};
+V.partenaire=(p,id)=>{const r=(D.partenaires||[]).find(x=>x.id===id);if(!r)return '<p>Partenaire introuvable.</p>';const st=partStats(r);
+ const rows=F.partenaire.filter(f=>f.k!=='nom'&&r[f.k]).map(f=>`<tr><th style="width:34%">${esc(f.l)}</th><td>${f.k==='extranet'?`<a href="${esc(r.extranet)}" target="_blank" rel="noopener">${esc(r.extranet)}</a> ${cp(r.extranet,'📋')}`:f.k==='notes'?esc(r.notes).replace(/\n/g,'<br>'):cp(r[f.k])}</td></tr>`).join('');
+ return `<div class="row" style="margin-bottom:14px"><a class="btn" href="#/partenaires">← Partenaires</a><h2 style="margin:0 0 0 10px">${esc(r.nom)}</h2><span class="sp"></span><a class="btn" href="#/contrats?part=${encodeURIComponent(r.nom)}&st=">Voir ses contrats (${st.n} en cours, ${eur(st.com)})</a><button class="btn p" onclick="editPartenaire('${r.id}')">Modifier</button><button class="btn" onclick="del('partenaires','${r.id}','ce partenaire')">Supprimer</button></div>
+ <div class="card"><table>${rows||'<tr><td class="muted">Aucune information.</td></tr>'}</table></div>`};
 V.taches=(p)=>{const all=p.get('all');const L=D.taches.filter(t=>all||!t.fait);
  const ech=D.contrats.filter(active).map(c=>({c,d:nextEch(c)})).filter(x=>x.d).sort((a,b)=>a.d-b.d).slice(0,60);
  return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">Tâches & relances</h2><span class="sp"></span><a class="btn" href="#/taches${all?'':'?all=1'}">${all?'Masquer les terminées':'Afficher les terminées'}</a><button class="btn p" onclick="editTache()">+ Tâche</button></div>${tkTable(L,true)}
@@ -610,6 +637,8 @@ function upsertClient(m,src){let c=findClient(m);if(!c){c=touch({id:uid(),statut
 function addJournal(c,t){c.journal=c.journal||[];c.journal.push({d:Date.now(),t});touch(c)}
 function applyUpdate(u,fname){let n=0;const src=u.source||fname;
  for(const m of u.clients||[]){const c=upsertClient(m);addJournal(c,'Intégré automatiquement ('+src+')');n++}
+ for(const m of u.partenaires||[]){if(!m.nom)continue;D.partenaires=D.partenaires||[];let r=D.partenaires.find(x=>norm(x.nom)===norm(m.nom));if(!r){r={id:uid()};D.partenaires.push(r)}
+  for(const f of F.partenaire.map(x=>x.k))if(m[f]!==undefined&&m[f]!==''&&f!=='notes')r[f]=String(m[f]);if(m.notes&&!(r.notes||'').includes(m.notes))r.notes=[r.notes,m.notes].filter(Boolean).join('\n');touch(r);n++}
  for(const k of u.contrats||[]){const c=upsertClient(k.client||{});let x=k.numero&&D.contrats.find(z=>z.numero&&norm(z.numero)===norm(k.numero));
   if(!x){x={id:uid(),clientId:c.id,statut:'En cours'};D.contrats.push(x)}
   for(const f of F.contrat.map(y=>y.k))if(k[f]!==undefined&&k[f]!==''&&f!=='notes')x[f]=String(k[f]);if(k.notes)x.notes=[x.notes,k.notes].filter(Boolean).join(' · ');
@@ -635,7 +664,7 @@ async function processInbox(){if(MODE!=='onedrive'||!LOADED||ROLE==='lecture')re
 
 /* ================= ROUTEUR ================= */
 function route(){const h=location.hash.slice(2)||'dashboard';const [path,qs]=h.split('?');const parts=path.split('/');const p=new URLSearchParams(qs||'');
- const v=parts[0];document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===(v==='client'?'clients':v)));
+ const v=parts[0];document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===(v==='client'?'clients':v==='partenaire'?'partenaires':v)));
  const fn=V[v]||V.dashboard;const y=window.scrollY;$('#main').innerHTML=fn(p,parts[1],parts[2]);if(route.last===location.hash)window.scrollTo(0,y);route.last=location.hash}
 window.addEventListener('hashchange',route);
 
