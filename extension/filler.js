@@ -343,11 +343,15 @@ window.__gpcFill = async () => {
   SITE_SYN = conf.synonymes || {};
   const done = new Set(); let filled = 0, unknown = 0; const radiosDone = new Set();
   // 1) cases réglées pour ce site
-  const parLibelle = {};
+  const parLibelle = {}; const manquantes = new Set();
   for (const [sel, key] of Object.entries(conf.champs)) {
     if (sel.startsWith('@label:')) { parLibelle[sel.slice(7)] = key; continue; }
     let els = []; try { els = Array.from(document.querySelectorAll(sel)); } catch (e) {}
-    for (const el of els) { if (fillOne(el, key, f, conf.dates, true)) { mark(el, true); filled++; } done.add(el); if (el.type === 'radio') radiosDone.add(el.name); }
+    for (const el of els) {
+      if (fillOne(el, key, f, conf.dates, true)) { mark(el, true); filled++; }
+      else if (!f[key]) { mark(el, false); el.title = 'GPC : donnée absente de la fiche CRM → ' + (KEY_LABEL[key] || key); manquantes.add(KEY_LABEL[key] || key); }
+      done.add(el); if (el.type === 'radio') radiosDone.add(el.name);
+    }
   }
   // 1 ter) cases apprises retrouvées par leur libellé (quand le site change ses identifiants)
   if (Object.keys(parLibelle).length) {
@@ -356,6 +360,7 @@ window.__gpcFill = async () => {
       const key = parLibelle[describeTiers(el)[0]]; if (!key) continue;
       done.add(el); if (el.type === 'radio') radiosDone.add(el.name);
       if (fillOne(el, key, f, conf.dates, true)) { mark(el, true); filled++; }
+      else if (!f[key]) { mark(el, false); manquantes.add(KEY_LABEL[key] || key); }
     }
   }
   // 1 bis) séquences : cases au même libellé répétées (ex. AMDM : « Années / Mois » moto puis auto).
@@ -398,7 +403,7 @@ window.__gpcFill = async () => {
       }
     }
   }
-  toastPage(`GPC : ${filled} case(s) remplie(s) pour ${f.nomComplet || f.nom}` + (unknown ? ` — ${unknown} case(s) en orange à compléter (ou « Apprendre une case »)` : '') + '. Vérifiez avant de valider.');
+  toastPage(`GPC : ${filled} case(s) remplie(s) pour ${f.nomComplet || f.nom}` + (unknown ? ` — ${unknown} case(s) en orange à compléter (ou « Apprendre une case »)` : '') + '. Vérifiez avant de valider.' + (manquantes.size ? ` ⚠ Cases apprises mais donnée ABSENTE de la fiche CRM : ${[...manquantes].join(', ')} → complétez la fiche puis « Copier la fiche ».` : ''));
   return { filled, unknown };
 };
 
