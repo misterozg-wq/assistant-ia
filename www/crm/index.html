@@ -87,6 +87,7 @@ body.r-gestion [onclick*="del("],body.r-gestion [onclick*="delClient"],body.r-ge
   <div id="top">
    <div id="search"><input id="q" placeholder="Rechercher : nom, n° de contrat, référence, n° sinistre, SIRET, téléphone, email…" autocomplete="off"><div id="sres"></div></div>
    <button class="btn" onclick="depotGlobal()">📥 Déposer un document</button>
+   <button class="btn" onclick="importCapture()" title="Reprend les informations capturées sur un extranet par l'extension GPC Remplissage">⇩ Depuis l'extranet</button>
    <button class="btn p" onclick="editClient()">+ Client</button>
    <span id="sync"></span>
   </div>
@@ -166,6 +167,35 @@ const F={
   {k:'formuleSouhaitee',l:'Formule souhaitée',t:'select',o:['','Tiers','Tiers + vol/incendie','Tous risques']},
   {k:'dateEffetSouhaitee',l:'Date d\'effet souhaitée',t:'date'},
   {k:'vehAutreAssure',l:'Autre véhicule assuré (non repris)'},
+  {k:'_sep2R',l:'Deux-roues & antécédents (devis moto, scooter, EDPM)',t:'sep'},
+  {k:'vehType2R',l:'Deux-roues : type',t:'select',o:['','Moto','Scooter','125 cm3','Cyclomoteur 50','Trottinette / EDPM','Quad']},
+  {k:'vehCylindree',l:'Deux-roues : cylindrée (cm3)'},
+  {k:'vehAntivol',l:'Deux-roues : antivol',t:'select',o:['','Aucun','Antivol homologué SRA','Traceur','Marquage']},
+  {k:'permisCategorie',l:'Catégorie de permis deux-roues',t:'select',o:['','A','A2','A1','B + formation 125','AM (BSR)']},
+  {k:'datePermisMoto',l:'Date du permis deux-roues',t:'date'},
+  {k:'bonusMoto',l:'Bonus / malus deux-roues'},
+  {k:'bonusAuto',l:'Bonus / malus auto'},
+  {k:'experienceMotoMois',l:'Expérience deux-roues assurée (en mois)'},
+  {k:'experienceAutoMois',l:'Expérience auto assurée (en mois)'},
+  {k:'resiliationParAssureur',l:'Résilié par un assureur (3 ans)',t:'select',o:['','Non','Oui']},
+  {k:'alcoolPermis36Mois',l:'Alcoolémie / suspension de permis (3 ans)',t:'select',o:['','Non','Oui']},
+  {k:'_sepHab',l:'Habitation / PNO (devis habitation)',t:'sep'},
+  {k:'habType',l:'Logement : type',t:'select',o:['','Appartement','Maison','Studio','Local mixte']},
+  {k:'habStatut',l:'Logement : statut d\'occupation',t:'select',o:['','Locataire','Propriétaire occupant','Propriétaire non occupant (PNO)','Occupant à titre gratuit']},
+  {k:'habResidence',l:'Logement : résidence',t:'select',o:['','Principale','Secondaire','Mise en location']},
+  {k:'habSurface',l:'Logement : surface habitable (m²)'},
+  {k:'habPieces',l:'Logement : nombre de pièces principales'},
+  {k:'habEtage',l:'Logement : étage'},
+  {k:'habAnneeConstruction',l:'Logement : année de construction'},
+  {k:'habValeurMobilier',l:'Logement : valeur du mobilier (€)'},
+  {k:'habAlarme',l:'Logement : alarme',t:'select',o:['','Non','Oui']},
+  {k:'habPiscine',l:'Logement : piscine',t:'select',o:['','Non','Oui']},
+  {k:'_sepPro',l:'Professionnel / Multirisque pro (devis pro)',t:'sep'},
+  {k:'proCA',l:'Chiffre d\'affaires annuel (€)'},
+  {k:'proEffectif',l:'Effectif (salariés)'},
+  {k:'proSurfaceLocaux',l:'Locaux : surface (m²)'},
+  {k:'proStatutLocaux',l:'Locaux : statut',t:'select',o:['','Locataire','Propriétaire occupant','Propriétaire non occupant (PNO)']},
+  {k:'proValeurContenu',l:'Locaux : valeur du contenu / matériel (€)'},
   {k:'notes',l:'Notes',t:'textarea',full:1}],
  contrat:[
   {k:'intermediaire',l:'Partenaire (courtier grossiste, plateforme…) — vide si en direct',list:'dlPart'},
@@ -420,10 +450,51 @@ function clientLines(c){return F.client.filter(f=>f.k!=='notes'&&f.t!=='sep'&&c[
 function copyFiche(id){const c=cli(id);let t=clientLines(c).map(([l,v])=>l+' : '+v).join('\n');
  const cts=ctOf(id);if(cts.length)t+='\n\nContrats :\n'+cts.map(k=>'- '+[k.compagnie,k.branche,k.numero&&'n° '+k.numero,k.statut].filter(Boolean).join(' · ')).join('\n');copyText(t);sendFicheExtension(c)}
 /* Envoi de la fiche à l'extension Chrome « GPC Remplissage » (remplissage automatique des extranets) */
-function ficheData(c){const o={};for(const f of F.client)if(f.t!=='sep'&&f.k!=='notes'&&c[f.k])o[f.k]=String(c[f.k]);o.nomComplet=cname(c);o.id=c.id;return o}
+/* Fiche envoyée à l'extension « GPC Remplissage » (multi-compagnies, saisie unique façon Duplix).
+   Clés = champs de F.client, plus quelques clés normalisées pour les extranets. */
+function ficheData(c){const o={};for(const f of F.client)if(f.t!=='sep'&&f.k!=='notes'&&c[f.k]!==undefined&&c[f.k]!==''&&c[f.k]!==null)o[f.k]=String(c[f.k]);o.nomComplet=cname(c);o.id=c.id;
+ try{
+  const yn=v=>v===true||/^(oui|true|1)$/i.test(String(v))?'oui':(v===false||/^(non|false|0)$/i.test(String(v))?'non':'');
+  // Oui/Non : clés attendues par l'extension
+  const r=yn(c.resiliationParAssureur);if(r)o.resilieParAssureur=r;
+  const a=yn(c.alcoolPermis36Mois);if(a)o.alcoolPermis=a;
+  // Compatibilité : ancien nom utilisé dans certaines fiches
+  if(!o.sinistres36&&c.sinistres24Mois!==undefined)o.sinistres36=String(c.sinistres24Mois);
+  // Véhicule : repris du contrat en devis (sinon en cours) UNIQUEMENT si la fiche client est vide
+  const ks=ctOf(c.id),dv=ks.find(k=>k.statut==='Devis')||ks.find(k=>k.statut==='En cours')||{};
+  if(!o.vehImmat&&/^[A-Z]{2}-?\d{3}-?[A-Z]{2}$/i.test(dv.numero||''))o.vehImmat=dv.numero.toUpperCase();
+ }catch(_){}
+ return o}
 function sendFicheExtension(c){const d=ficheData(c);window.postMessage({type:'GPC_FICHE',fiche:d},'*');
  clearTimeout(sendFicheExtension.t);sendFicheExtension.t=setTimeout(()=>{if(!sendFicheExtension.ok)toast('Fiche copiée (extension GPC Remplissage non détectée)')},900);sendFicheExtension.ok=false}
 window.addEventListener('message',e=>{if(e.source===window&&e.data&&e.data.type==='GPC_FICHE_OK'){sendFicheExtension.ok=true;toast('Fiche copiée et envoyée à l\'extension : '+e.data.nom)}});
+/* ===== Sens inverse : extranet -> CRM (extension « GPC Remplissage », bouton « Capturer cette page ») =====
+   Tout reste local : l'extension garde la capture dans le navigateur et la remet à cette page sur demande.
+   Fiche existante : on complète les cases VIDES (cochées d'office) ; les valeurs différentes sont proposées décochées.
+   Fiche absente : création d'une nouvelle fiche. Rien n'est écrit sans confirmation. */
+function importCapture(){if(!can('edit'))return deny();importCapture.ok=false;window.postMessage({type:'GPC_CAPTURE_DEMANDE'},'*');
+ setTimeout(()=>{if(!importCapture.ok)toast('Extension GPC Remplissage non détectée, ou aucune page capturée')},900)}
+window.addEventListener('message',e=>{if(e.source!==window||!e.data||e.data.type!=='GPC_CAPTURE')return;importCapture.ok=true;
+ const cap=e.data.capture;if(!cap||!Object.keys(cap).length)return toast('Aucune information capturée');showCapture(cap,e.data.host||'')});
+function showCapture(cap,host){
+ const champs=F.client.filter(f=>f.t!=='sep'&&f.k!=='notes'&&cap[f.k]!==undefined&&String(cap[f.k]).trim()!=='');
+ if(!champs.length)return toast('Aucune information exploitable dans la capture');
+ const key=c=>norm(c.nom)+'|'+norm(c.prenom||'');
+ let cands=D.clients.filter(c=>cap.nom&&key(c)===key(cap));
+ if(cap.dateNaissance&&cands.length>1)cands=cands.filter(c=>!c.dateNaissance||c.dateNaissance===cap.dateNaissance);
+ const c=cands[0];
+ const rows=champs.map(f=>{const nv=String(cap[f.k]).trim(),old=c?String(c[f.k]??'').trim():'';const same=old===nv;
+  return `<tr><td><input type="checkbox" data-k="${f.k}" ${!old?'checked':''} ${same?'disabled':''}></td><td>${esc(f.l)}</td><td class="muted">${esc(old)}</td><td><b>${esc(nv)}</b>${old&&!same?' <span style="color:#d97706">(différent)</span>':''}</td></tr>`}).join('');
+ modal(`<h3>Informations capturées ${host?'sur '+esc(host):''}</h3>
+  <p>${c?'Fiche trouvée : <b>'+esc(cname(c))+'</b>. Cochées : cases vides du CRM. Les valeurs différentes ne sont reprises que si vous les cochez.':'Aucune fiche à ce nom : une <b>nouvelle fiche</b> sera créée.'}</p>
+  <div class="tw" style="max-height:360px;overflow:auto"><table><tr><th></th><th>Champ</th><th>Dans le CRM</th><th>Sur l'extranet</th></tr>${rows}</table></div>
+  <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onclick="closeModal()">Annuler</button><button class="btn p" id="capOk">${c?'Compléter la fiche':'Créer la fiche'}</button></div>`);
+ $('#capOk').onclick=()=>{const ks=[...document.querySelectorAll('#mbox input[data-k]:checked')].map(i=>i.dataset.k);
+  if(!c&&!(ks.includes('nom')&&cap.nom))return toast('Nom manquant : cochez le nom pour créer la fiche');
+  let o=c;if(!o){o={id:uid(),statut:'Prospect',type:cap.siret?'Professionnel':'Particulier',createdAt:Date.now(),journal:[]};D.clients.push(o)}
+  for(const k of ks)o[k]=String(cap[k]).trim();
+  addJournal(o,`Infos reprises de l'extranet ${host} (${ks.length} champ(s) : ${ks.join(', ')})`);touch(o);closeModal();dirty();location.hash='#/client/'+o.id;route();
+  toast(ks.length+' information(s) enregistrée(s) pour '+cname(o))}}
 function copyTSV(id){const c=cli(id);const L=clientLines(c);copyText(L.map(x=>x[0]).join('\t')+'\n'+L.map(x=>x[1]).join('\t'))}
 function panneau(id){const c=cli(id);const w=window.open('','copieGPC','width=420,height=760,left='+(screen.availWidth-440)+',top=40');if(!w)return alert('Autorisez les fenêtres pop-up pour ce site.');
  const rows=clientLines(c).map(([l,v])=>({l,v}));

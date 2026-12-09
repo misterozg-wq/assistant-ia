@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Test GPC Remplissage — formulaire type AMDM</title></head>
+<body>
+<!-- Page de test : reproduit la structure du formulaire AMDM (o2.amdm.pro) pour tester l'extension sans l'extranet. -->
+<h3>Conducteur</h3>
+<label>Nom <input name="nom"></label>
+<label>Prénom <input name="prenom"></label>
+<label>Date de naissance <input name="naissance" placeholder="jj/mm/aaaa"></label>
+<label>Code postal <input name="cp"></label>
+<label>Catégorie de permis <select name="catPermis"><option></option><option>A</option><option>A2</option><option>B</option></select></label>
+<label>Date d'obtention du permis moto <input name="dPermisMoto" placeholder="jj/mm/aaaa"></label>
+<h3>Expérience deux-roues</h3>
+<div><span>Années</span><input type="number" name="exp1a"></div>
+<div><span>Mois</span><input type="number" name="exp1m"></div>
+<div><span>Bonus</span><input name="bonus1"></div>
+<h3>Expérience auto</h3>
+<div><span>Années</span><input type="number" name="exp2a"></div>
+<div><span>Mois</span><input type="number" name="exp2m"></div>
+<div><span>Bonus</span><input name="bonus2"></div>
+<fieldset><legend>Résilié par un assureur ?</legend><label><input type="radio" name="resil" value="O">Oui</label><label><input type="radio" name="resil" value="N">Non</label></fieldset>
+<fieldset><legend>Suspension ou annulation de permis, alcoolémie ?</legend><label><input type="radio" name="alc" value="O">Oui</label><label><input type="radio" name="alc" value="N">Non</label></fieldset>
+<h3>Véhicule</h3>
+<label>Cylindrée <input name="cyl"></label>
+<label>Immatriculation <input name="immat"></label>
+</body></html>

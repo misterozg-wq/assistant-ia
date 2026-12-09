@@ -11,14 +11,38 @@ const N = (s) => String(s || '')
 
 // ---------- Clés de la fiche : libellé + motifs de reconnaissance (ordre = priorité) ----------
 const KEYS = [
+  // --- Deux-roues et antécédents (ajout 2026-12-09, profil AMDM / motards) ---
+  ['resilieParAssureur', 'Résilié par un assureur', /resili\w* (par|a l initiative)|resiliation (par|a l initiative|pour non paiement|pour sinistre)|resilie par/],
+  ['alcoolPermis', 'Alcoolémie / suspension de permis', /alcool|stupefiant|suspension|annulation de permis|retrait de permis|condamnation/],
+  ['permisCategorie', 'Catégorie de permis', /categorie (de |du )?permis|type de permis|permis (detenu|obtenu)/],
+  ['datePermisMoto', 'Date du permis moto', /permis (moto|a2?|a1|deux roues|2 roues)\b/, /\bn(o|um|°)\b|numero|categorie|type de/],
+  ['vehCylindree', 'Cylindrée', /cylindr|\bcm3\b|\bcc\b/],
+  ['vehAntivol', 'Antivol', /antivol|anti vol|traceur|marquage/],
+  // --- Habitation / PNO et multirisque pro (ajout 2026-12-09) ---
+  ['formeJuridique', 'Forme juridique', /forme juridique|statut juridique/],
+  ['gerant', 'Gérant / dirigeant', /gerant|dirigeant|representant legal/],
+  ['proCA', "Chiffre d'affaires", /chiffre d affaires|\bca\b|turnover/],
+  ['proEffectif', 'Effectif', /effectif|nombre de salaries|\bsalaries\b/],
+  ['proSurfaceLocaux', 'Surface des locaux', /surface.*(local|locaux|professionnel|exploitation)|(local|locaux).*surface/],
+  ['habType', 'Type de logement', /type de (logement|bien|habitation|batiment)|nature du (logement|bien)|maison ou appartement/],
+  ['habStatut', "Statut d'occupation", /qualite (de l )?(assure|occupant|souscripteur)|statut d occupation|locataire ou proprietaire|vous etes (locataire|proprietaire)|occupant/],
+  ['habResidence', 'Résidence', /residence (principale|secondaire)|type de residence|usage du (logement|bien)/],
+  ['habSurface', 'Surface habitable', /surface|superficie|\bm2\b/],
+  ['habPieces', 'Nombre de pièces', /nombre de pieces|pieces principales|\bpieces\b/],
+  ['habEtage', 'Étage', /\betage\b/],
+  ['habAnneeConstruction', 'Année de construction', /(annee|date) de construction|construit en/],
+  ['valeurContenu', 'Valeur du contenu', /valeur (du |des )?(mobilier|biens|contenu|materiel|marchandises)|capital (mobilier|contenu)/],
+  ['habAlarme', 'Alarme', /alarme|telesurveillance/],
+  ['habPiscine', 'Piscine', /piscine/],
   ['lieuNaissance', 'Lieu de naissance', /(lieu|ville|commune|pays|departement) (de )?naissance|birth ?place/],
   ['vehCPGarage', 'CP de stationnement', /((code postal|\bcp\b).*(garage|stationnement|parking|remisage))|((garage|stationnement|parking|remisage).*(code postal|\bcp\b))/],
   ['datePermis', 'Date du permis', /permis|licen[cs]e/, /\bn(o|um|°)\b|\bnum|numero|categorie|type de permis|pays|suspen|annul|retrait/],
   ['dateNaissance', 'Date de naissance', /naissance|birth|\bnee? le\b|\bdob\b|\bbday\b/, /nom de naissance/],
   ['vehMEC', '1re mise en circulation', /circulation|\bmec\b|\bpmc\b/],
-  ['vehDateAchat', "Date d'achat", /date d ?(achat|acquisition)|achete le|acquis le/],
+  ['vehDateAchat', "Date d'achat", /date d? ?(achat|acquisition)|achete le|acquis le/],
+  ['echeanceActuelle', 'Échéance actuelle', /derniere echeance|echeance (du )?(contrat )?(actuel|actuelle|precedent|precedente)|date d echeance/],
   ['dateEffetSouhaitee', "Date d'effet", /effet|date de debut|start ?date|date de souscription/],
-  ['vehImmat', 'Immatriculation', /immatricul|\bimmat\b|plaque|registration/, /date/],
+  ['vehImmat', 'Immatriculation', /immatricul|\bimmat\b|plaque|registration/, /date|type|genre/],
   ['vehStationnement', 'Stationnement', /stationnement|garage|parking|remisage|gare la nuit|lieu de garage/],
   ['vehMarque', 'Marque', /marque|\bbrand\b|\bmake\b/],
   ['vehModele', 'Modèle', /modele|\bmodel\b|version|finition/],
@@ -29,6 +53,7 @@ const KEYS = [
   ['vehFinancement', 'Financement', /financement|leasing|\bloa\b|\blld\b|credit/],
   ['vehUsage', 'Usage', /usage|utilisation du vehicule/],
   ['bonusMalus', 'Bonus / malus', /bonus|malus|\bcrm\b|coefficient/],
+  ['assureurActuel', 'Assureur actuel', /assureur (actuel|actuelle|precedent|precedente)|compagnie (actuelle|d assurance)|assurance actuelle|previous insurer|current insurer/],
   ['sinistres36', 'Sinistres 36 mois', /sinistre/],
   ['moisAssure36', 'Mois assuré (36)', /mois.*assur|assur.*mois|antecedent|anciennete/],
   ['formuleSouhaitee', 'Formule', /formule|niveau de garantie/],
@@ -49,11 +74,16 @@ const KEYS = [
   ['nom', 'Nom', /\bnom\b|last ?name|surname|family ?name|raison sociale|denomination/, /prenom|utilisateur|user|fichier|\bnom de la (voie|rue)/],
   ['activite', 'Activité', /activite/],
 ];
-const KEY_LABEL = Object.fromEntries(KEYS.map(k => [k[0], k[1]]));
+// Clés sans reconnaissance automatique, proposées dans « Apprendre une case » (ajout 2026-12-09)
+const EXTRA_KEYS = [['tel2', 'Téléphone 2'], ['bonusMoto', 'Bonus deux-roues'], ['bonusAuto', 'Bonus auto'],
+  ['expMotoAnnees', 'Expérience moto : années'], ['expMotoMois', 'Expérience moto : mois'],
+  ['expAutoAnnees', 'Expérience auto : années'], ['expAutoMois', 'Expérience auto : mois'],
+  ['vehType2R', 'Type de deux-roues'], ['proStatutLocaux', 'Statut des locaux'], ['habValeurMobilier', 'Valeur du mobilier'], ['proValeurContenu', 'Valeur du contenu pro']];
+const KEY_LABEL = Object.fromEntries([...KEYS.map(k => [k[0], k[1]]), ...EXTRA_KEYS]);
 const AUTOCOMPLETE = { 'given-name': 'prenom', 'family-name': 'nom', 'bday': 'dateNaissance', 'postal-code': 'cp',
   'address-level2': 'ville', 'street-address': 'adresse', 'address-line1': 'adresse', 'tel': 'tel', 'tel-national': 'tel',
   'email': 'email', 'honorific-prefix': 'civilite', 'organization': 'nom', 'name': 'nomComplet' };
-const DATE_KEYS = new Set(['dateNaissance', 'datePermis', 'vehMEC', 'vehDateAchat', 'dateEffetSouhaitee', 'dateCreation']);
+const DATE_KEYS = new Set(['dateNaissance', 'datePermis', 'vehMEC', 'vehDateAchat', 'dateEffetSouhaitee', 'dateCreation', 'echeanceActuelle', 'datePermisMoto']);
 
 // ---------- Synonymes pour les listes déroulantes / boutons radio ----------
 const SYN = {
@@ -72,10 +102,25 @@ const SYN = {
   'celibataire': ['celibataire'], 'marie(e)': ['marie'], 'pacse(e)': ['pacse', 'pacs'], 'concubin(e)': ['concubin', 'union libre', 'vie maritale'],
 };
 const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+// Synonymes ajoutés par le réglage du site courant (sites.js : « synonymes »)
+let SITE_SYN = {};
 
 // ---------- Valeurs dérivées de la fiche ----------
 function prepare(f) {
   const v = { ...f };
+  // Deux-roues : valeurs de repli pour les clés génériques (ajout 2026-12-09)
+  if (!v.vehCarrosserie && v.vehType2R) v.vehCarrosserie = v.vehType2R;
+  if (!v.bonusMalus && v.bonusMoto) v.bonusMalus = v.bonusMoto;
+  if (!v.moisAssure36 && v.experienceMotoMois) v.moisAssure36 = v.experienceMotoMois;
+  // Habitation / pro : clés communes (ajout 2026-12-09)
+  if (!v.valeurContenu) v.valeurContenu = v.proValeurContenu || v.habValeurMobilier;
+  if (!v.habStatut && v.proStatutLocaux) v.habStatut = v.proStatutLocaux;
+  if (!v.habSurface && v.proSurfaceLocaux) v.habSurface = v.proSurfaceLocaux;
+  // Expérience en mois -> années + mois restants (formulaires « Années / Mois »)
+  for (const [src, a, m] of [['experienceMotoMois', 'expMotoAnnees', 'expMotoMois'], ['experienceAutoMois', 'expAutoAnnees', 'expAutoMois']]) {
+    const n = parseInt(String(v[src] || '').replace(/[^\d]/g, ''), 10);
+    if (!isNaN(n)) { v[a] = String(Math.floor(n / 12)); v[m] = String(n % 12); }
+  }
   if (!v.nomComplet) v.nomComplet = [v.civilite, v.prenom, v.nom].filter(Boolean).join(' ');
   v.adresseComplete = [v.adresse, [v.cp, v.ville].filter(Boolean).join(' ')].filter(Boolean).join(', ');
   if (!v.vehCPGarage && v.cp) v.vehCPGarage = v.cp;
@@ -160,12 +205,15 @@ function setNative(el, val) {
   setter.call(el, val);
   el.dispatchEvent(new Event('input', { bubbles: true }));
   el.dispatchEvent(new Event('change', { bubbles: true }));
+  el.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true }));
   el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+  el.dispatchEvent(new Event('blur', { bubbles: true }));
   el.blur();
 }
 function candidates(val) {
   const n = N(val); const out = [n];
-  for (const [k, list] of Object.entries(SYN)) if (N(k) === n) out.push(...list.map(N));
+  const syn = Object.assign({}, SYN, SITE_SYN);
+  for (const [k, list] of Object.entries(syn)) if (N(k) === n) out.push(...list.map(N));
   return out;
 }
 function scoreText(text, cands) {
@@ -264,7 +312,10 @@ function siteConf(learned) {
   let conf = null;
   for (const d of Object.keys(all)) if (host === d || host.endsWith('.' + d)) conf = all[d];
   const champs = Object.assign({}, conf && conf.champs, learned && learned[host]);
-  return { host, champs, dates: conf && conf.dates, nom: conf && conf.nom };
+  // Correctif 2026-12-09 : synonymes et valeurs imposees etaient perdus, les reglages par site ne s'appliquaient jamais
+  return { host, champs, dates: conf && conf.dates, nom: conf && conf.nom,
+           synonymes: conf && conf.synonymes, fixes: conf && conf.fixes,
+           sequences: conf && conf.sequences };
 }
 function toastPage(msg) {
   if (window !== window.top) return;
@@ -279,11 +330,29 @@ window.__gpcFill = async () => {
   if (!st.fiche) { toastPage('GPC : aucune fiche. Cliquez « Copier la fiche » dans le CRM.'); return { filled: 0 }; }
   const f = prepare(st.fiche);
   const conf = siteConf(st.learned || {});
+  SITE_SYN = conf.synonymes || {};
   const done = new Set(); let filled = 0, unknown = 0; const radiosDone = new Set();
   // 1) cases réglées pour ce site
   for (const [sel, key] of Object.entries(conf.champs)) {
     let els = []; try { els = Array.from(document.querySelectorAll(sel)); } catch (e) {}
     for (const el of els) { if (fillOne(el, key, f, conf.dates, true)) { mark(el, true); filled++; } done.add(el); if (el.type === 'radio') radiosDone.add(el.name); }
+  }
+  // 1 bis) séquences : cases au même libellé répétées (ex. AMDM : « Années / Mois » moto puis auto).
+  //        La n-ième case trouvée (ordre de la page) reçoit la n-ième clé de la liste.
+  for (const sq of conf.sequences || []) {
+    const re = sq.motif instanceof RegExp ? sq.motif : new RegExp(sq.motif);
+    const sauf = sq.sauf ? (sq.sauf instanceof RegExp ? sq.sauf : new RegExp(sq.sauf)) : null;
+    const found = Array.from(document.querySelectorAll('input, select, textarea'))
+      .filter(el => {
+        if (done.has(el) || !visible(el) || el.tagName !== 'INPUT' || el.type === 'radio' || el.type === 'checkbox') return false;
+        const t = describeTiers(el); const d = t[0] + ' | ' + t[1];
+        return re.test(d) && !(sauf && sauf.test(describe(el)));
+      });
+    found.forEach((el, i) => {
+      const key = sq.cles[i]; if (!key) return;
+      done.add(el);
+      if (fillOne(el, key, f, conf.dates, true)) { mark(el, true); filled++; } else mark(el, false);
+    });
   }
   // 2) reconnaissance automatique
   const els = Array.from(document.querySelectorAll('input, select, textarea')).filter(el => !done.has(el) && visible(el));
@@ -295,8 +364,65 @@ window.__gpcFill = async () => {
     if (key && f[key]) { if (fillOne(el, key, f, conf.dates, false)) { mark(el, true); filled++; } }
     else if (isEmpty(el)) { mark(el, false); unknown++; }
   }
+  // 3) valeurs imposées par le réglage du site (cases sans équivalent dans la fiche)
+  for (const [motif, val] of Object.entries(conf.fixes || {})) {
+    for (const el of Array.from(document.querySelectorAll('select, input, textarea'))) {
+      if (done.has(el) || !visible(el)) continue;
+      const d = describe(el);
+      if (!d.includes(N(motif))) continue;
+      if (el.tagName === 'SELECT') {
+        if (chooseOption(el, val)) { mark(el, true); filled++; done.add(el); }
+      } else if (el.type !== 'radio' && el.type !== 'checkbox') {
+        setNative(el, val); mark(el, true); filled++; done.add(el);
+      }
+    }
+  }
   toastPage(`GPC : ${filled} case(s) remplie(s) pour ${f.nomComplet || f.nom}` + (unknown ? ` — ${unknown} case(s) en orange à compléter (ou « Apprendre une case »)` : '') + '. Vérifiez avant de valider.');
   return { filled, unknown };
+};
+
+// ---------- Capture : lire la page de l'extranet pour l'envoyer au CRM (sens inverse, ajout 2026-12-09) ----------
+// Même reconnaissance que le remplissage (profil du site + libellés). Rien ne part sur Internet :
+// la capture est gardée dans chrome.storage.local, puis remise à la page CRM quand on clique « Depuis l'extranet ».
+function readValue(el) {
+  if (el.tagName === 'SELECT') { const o = el.options[el.selectedIndex]; return o && el.value ? o.text.trim() : ''; }
+  if (el.type === 'radio') { const c = document.querySelector('input[type=radio][name="' + CSS.escape(el.name) + '"]:checked'); return c ? (ownLabel(c) || c.value) : ''; }
+  return (el.value || '').trim();
+}
+function toIso(v) {
+  const m = String(v).match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
+}
+window.__gpcCapture = async () => {
+  const st = await chrome.storage.local.get(['learned']);
+  const conf = siteConf(st.learned || {});
+  const cap = {}; const seen = new Set();
+  const put = (key, val) => {
+    if (!key || !val || cap[key]) return;
+    if (DATE_KEYS.has(key)) { val = toIso(val); if (!val) return; }
+    if (/^(nomComplet|adresseComplete|expMoto|expAuto)/.test(key)) return; // valeurs dérivées : non reprises
+    cap[key] = val;
+  };
+  for (const [sel, key] of Object.entries(conf.champs)) {
+    let els = []; try { els = Array.from(document.querySelectorAll(sel)); } catch (e) {}
+    for (const el of els) { seen.add(el); put(key, readValue(el)); }
+  }
+  for (const el of Array.from(document.querySelectorAll('input, select, textarea'))) {
+    if (seen.has(el) || el.type === 'password' || el.type === 'hidden' || el.type === 'checkbox') continue;
+    if (el.type === 'radio') { if (seen.has(el.name)) continue; seen.add(el.name); }
+    const key = guessKey(el.type === 'radio' ? groupDescribe(el) : describeTiers(el), el);
+    put(key, readValue(el));
+  }
+  if (cap.civilite) cap.civilite = /^(mme|madame|mrs|ms)/i.test(cap.civilite) ? 'Mme' : /^(m|mr|monsieur)\b/i.test(cap.civilite) ? 'M.' : cap.civilite;
+  if (cap.resilieParAssureur) { cap.resiliationParAssureur = /oui|yes/i.test(cap.resilieParAssureur) ? 'Oui' : 'Non'; delete cap.resilieParAssureur; }
+  if (cap.alcoolPermis) { cap.alcoolPermis36Mois = /oui|yes/i.test(cap.alcoolPermis) ? 'Oui' : 'Non'; delete cap.alcoolPermis; }
+  if (window === window.top || Object.keys(cap).length) {
+    const old = (await chrome.storage.local.get('capture')).capture || {};
+    const merged = window === window.top ? cap : Object.assign({}, old, cap);
+    await chrome.storage.local.set({ capture: merged, captureHost: conf.host, captureDate: Date.now() });
+    toastPage(`GPC : ${Object.keys(cap).length} information(s) capturée(s). Dans le CRM : « ⇩ Depuis l'extranet ».`);
+  }
+  return { captured: Object.keys(cap).length };
 };
 
 // ---------- Mode apprentissage : cliquer une case puis choisir la donnée ----------
@@ -334,7 +460,7 @@ window.__gpcLearn = () => {
     const r = el.getBoundingClientRect();
     picker.style.left = Math.min(r.left, innerWidth - 240) + 'px'; picker.style.top = Math.min(r.bottom + 4, innerHeight - 260) + 'px';
     picker.innerHTML = '<option value="">— Choisir la donnée —</option>' +
-      [['nomComplet', 'Nom complet'], ['adresseComplete', 'Adresse complète'], ...KEYS.map(k => [k[0], k[1]])]
+      [['nomComplet', 'Nom complet'], ['adresseComplete', 'Adresse complète'], ...KEYS.map(k => [k[0], k[1]]), ...EXTRA_KEYS]
         .sort((a, b) => a[1].localeCompare(b[1])).map(([k, l]) => `<option value="${k}">${l}</option>`).join('') +
       '<option value="__ignore">(Ignorer cette case)</option>';
     document.documentElement.appendChild(picker); picker.focus();
