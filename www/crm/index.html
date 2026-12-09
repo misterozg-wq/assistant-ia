@@ -175,8 +175,12 @@ const F={
   {k:'datePermisMoto',l:'Date du permis deux-roues',t:'date'},
   {k:'bonusMoto',l:'Bonus / malus deux-roues'},
   {k:'bonusAuto',l:'Bonus / malus auto'},
-  {k:'experienceMotoMois',l:'Expérience deux-roues assurée (en mois)'},
-  {k:'experienceAutoMois',l:'Expérience auto assurée (en mois)'},
+  {k:'experienceMotoMois',l:'Deux-roues : mois assurés sur 36 mois (calculé si historique rempli)'},
+  {k:'experienceAutoMois',l:'Auto : mois assurés sur 36 mois (calculé si historique rempli)'},
+  {k:'histoAssurance',l:'Historique d\'assurance — une ligne par contrat : TYPE | début | fin | compagnie n° | source   (TYPE = 2R ou AUTO ; fin = « en cours » si actif). Les durées ci-dessous se calculent seules à l\'enregistrement.',t:'textarea',full:1},
+  {k:'moisSansAssurance2R',l:'Deux-roues : mois SANS assurance sur 36 mois (calculé)'},
+  {k:'moisSansAssuranceAuto',l:'Auto : mois SANS assurance sur 36 mois (calculé)'},
+  {k:'finDerniereAssurance2R',l:'Deux-roues : fin de la dernière assurance (calculé)',t:'date'},
   {k:'resiliationParAssureur',l:'Résilié par un assureur (3 ans)',t:'select',o:['','Non','Oui']},
   {k:'alcoolPermis36Mois',l:'Alcoolémie / suspension de permis (3 ans)',t:'select',o:['','Non','Oui']},
   {k:'_sepHab',l:'Habitation / PNO (devis habitation)',t:'sep'},
@@ -420,10 +424,27 @@ function formModal(title,kind,obj,ctx,onSave){
  <div class="full row"><span class="sp"></span><button type="button" class="btn" onclick="closeModal()">Annuler</button><button class="btn p">Enregistrer</button></div></form>`);
  $('#frm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);const o={...obj};for(const f of F[kind])if(f.t!=='sep')o[f.k]=(fd.get(f.k)??'').toString().trim();onSave(touch(o));closeModal();dirty();route()}}
 
+/* Calcul des durées d'assurance à partir de « Historique d'assurance » (ajout 2026-12-09).
+   Ligne : TYPE | jj/mm/aaaa | jj/mm/aaaa ou « en cours » | ... ; TYPE = 2R (ou MOTO) / AUTO.
+   Fenêtre : les 36 derniers mois jusqu'à aujourd'hui. Périodes qui se chevauchent : comptées une fois.
+   Mois = jours / 30,44, arrondi à l'inférieur (ce que demandent les extranets). */
+function calcHisto(c){if(!c||!c.histoAssurance)return;const today=new Date();today.setHours(0,0,0,0);
+ const from=new Date(today);from.setMonth(from.getMonth()-36);
+ const pd=t=>{const m=String(t).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?new Date(+m[3],m[2]-1,+m[1]):null};
+ const P={'2R':[],AUTO:[]};
+ for(const l of String(c.histoAssurance).split(/\n/)){const x=l.split('|').map(s=>s.trim());if(x.length<3)continue;
+  const t=/^(2r|moto|scooter|deux)/i.test(x[0])?'2R':/^auto/i.test(x[0])?'AUTO':null;if(!t)continue;
+  const d=pd(x[1]);const f=/cours/i.test(x[2])?today:pd(x[2]);if(d&&f&&f>d)P[t].push([d,f])}
+ const J=86400000;
+ for(const t of ['2R','AUTO']){const L=P[t].map(([d,f])=>[Math.max(+d,+from),Math.min(+f,+today)]).filter(([d,f])=>f>d).sort((a,b)=>a[0]-b[0]);
+  if(!P[t].length)continue;let tot=0,cur=null;for(const [d,f] of L){if(!cur||d>cur[1]){if(cur)tot+=cur[1]-cur[0];cur=[d,f]}else cur[1]=Math.max(cur[1],f)}if(cur)tot+=cur[1]-cur[0];
+  const ins=Math.floor(tot/J/30.44),win=Math.round((today-from)/J/30.44);
+  if(t==='2R'){c.experienceMotoMois=String(ins);c.moisSansAssurance2R=String(Math.max(0,win-ins));c.finDerniereAssurance2R=iso(new Date(Math.max(...P[t].map(p=>+p[1]))))}
+  else{c.experienceAutoMois=String(ins);c.moisSansAssuranceAuto=String(Math.max(0,win-ins))}}}
 function editClient(id){if(!can('edit'))return deny();const o=id?cli(id):{id:uid(),statut:'Client',type:'Professionnel',createdAt:Date.now(),journal:[]};
  formModal(id?'Modifier le client':'Nouveau client','client',o,{},x=>{
   if(!id){const dup=D.clients.find(c=>norm(cname(c))===norm(cname(x)));if(dup&&!confirm('Un client « '+cname(dup)+' » existe déjà. Créer quand même ?'))return;D.clients.push(x);location.hash='#/client/'+x.id}
-  else Object.assign(cli(id),x)})}
+  else Object.assign(cli(id),x);calcHisto(id?cli(id):x)})}
 function editContrat(id,clientId){if(!can('edit'))return deny();let o=id?D.contrats.find(c=>c.id===id):{id:uid(),clientId,statut:'En cours'};
  if(!o.clientId){return pickClient(cid=>editContrat(null,cid))}
  formModal(id?'Modifier le contrat':'Nouveau contrat — '+cname(cli(o.clientId)),'contrat',o,{},x=>{

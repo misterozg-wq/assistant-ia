@@ -12,6 +12,7 @@ const N = (s) => String(s || '')
 // ---------- Clés de la fiche : libellé + motifs de reconnaissance (ordre = priorité) ----------
 const KEYS = [
   // --- Deux-roues et antécédents (ajout 2026-12-09, profil AMDM / motards) ---
+  ['moisSansAssurance', 'Mois sans assurance', /sans assurance|non assure|interruption d assurance|periode sans/],
   ['resilieParAssureur', 'Résilié par un assureur', /resili\w* (par|a l initiative)|resiliation (par|a l initiative|pour non paiement|pour sinistre)|resilie par/],
   ['alcoolPermis', 'Alcoolémie / suspension de permis', /alcool|stupefiant|suspension|annulation de permis|retrait de permis|condamnation/],
   ['permisCategorie', 'Catégorie de permis', /categorie (de |du )?permis|type de permis|permis (detenu|obtenu)/],
@@ -78,7 +79,7 @@ const KEYS = [
 const EXTRA_KEYS = [['tel2', 'Téléphone 2'], ['bonusMoto', 'Bonus deux-roues'], ['bonusAuto', 'Bonus auto'],
   ['expMotoAnnees', 'Expérience moto : années'], ['expMotoMois', 'Expérience moto : mois'],
   ['expAutoAnnees', 'Expérience auto : années'], ['expAutoMois', 'Expérience auto : mois'],
-  ['vehType2R', 'Type de deux-roues'], ['proStatutLocaux', 'Statut des locaux'], ['habValeurMobilier', 'Valeur du mobilier'], ['proValeurContenu', 'Valeur du contenu pro']];
+  ['vehType2R', 'Type de deux-roues'], ['moisSansAssurance2R', 'Mois sans assurance (2 roues)'], ['moisSansAssuranceAuto', 'Mois sans assurance (auto)'], ['proStatutLocaux', 'Statut des locaux'], ['habValeurMobilier', 'Valeur du mobilier'], ['proValeurContenu', 'Valeur du contenu pro']];
 const KEY_LABEL = Object.fromEntries([...KEYS.map(k => [k[0], k[1]]), ...EXTRA_KEYS]);
 const AUTOCOMPLETE = { 'given-name': 'prenom', 'family-name': 'nom', 'bday': 'dateNaissance', 'postal-code': 'cp',
   'address-level2': 'ville', 'street-address': 'adresse', 'address-line1': 'adresse', 'tel': 'tel', 'tel-national': 'tel',
@@ -112,6 +113,7 @@ function prepare(f) {
   if (!v.vehCarrosserie && v.vehType2R) v.vehCarrosserie = v.vehType2R;
   if (!v.bonusMalus && v.bonusMoto) v.bonusMalus = v.bonusMoto;
   if (!v.moisAssure36 && v.experienceMotoMois) v.moisAssure36 = v.experienceMotoMois;
+  if (!v.moisSansAssurance) v.moisSansAssurance = v.moisSansAssurance2R || v.moisSansAssuranceAuto;
   // Habitation / pro : clés communes (ajout 2026-12-09)
   if (!v.valeurContenu) v.valeurContenu = v.proValeurContenu || v.habValeurMobilier;
   if (!v.habStatut && v.proStatutLocaux) v.habStatut = v.proStatutLocaux;
