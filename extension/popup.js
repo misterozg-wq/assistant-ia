@@ -11,7 +11,7 @@ const LABELS = {
   vehType2R: 'Type de deux-roues', vehCylindree: 'Cylindrée (cm3)', permisCategorie: 'Catégorie de permis', datePermisMoto: 'Date du permis moto',
   bonusMoto: 'Bonus deux-roues', bonusAuto: 'Bonus auto', expMotoAnnees: 'Exp. moto (années)', expMotoMois: 'Exp. moto (mois)',
   expAutoAnnees: 'Exp. auto (années)', expAutoMois: 'Exp. auto (mois)', resilieParAssureur: 'Résilié par assureur', alcoolPermis: 'Alcoolémie / suspension',
-  vehAntivol: 'Antivol', moisSansAssurance2R: 'Mois sans assur. 2R', moisSansAssuranceAuto: 'Mois sans assur. auto',
+  vehAntivol: 'Antivol', sinistresMoto: 'Sinistres 2R', sinistresMotoResp: 'Sinistres 2R responsables', sinistresAutoResp: 'Sinistres auto responsables', moisSansAssurance2R: 'Mois sans assur. 2R', moisSansAssuranceAuto: 'Mois sans assur. auto',
   habType: 'Logement', habStatut: 'Statut occupation', habResidence: 'Résidence', habSurface: 'Surface (m²)', habPieces: 'Pièces', habEtage: 'Étage',
   habAnneeConstruction: 'Année construction', habValeurMobilier: 'Valeur mobilier', habAlarme: 'Alarme', habPiscine: 'Piscine',
   proCA: "Chiffre d'affaires", proEffectif: 'Effectif', proSurfaceLocaux: 'Surface locaux', proStatutLocaux: 'Statut locaux', proValeurContenu: 'Valeur contenu'

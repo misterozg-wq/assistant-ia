@@ -1,8 +1,10 @@
 // GPC Remplissage — reconnaissance des cases et remplissage (injecté dans la page de l'extranet).
 // Ne valide et n'envoie jamais rien : il remplit seulement les cases.
 (() => {
-if (window.__gpcLoaded) return;
-window.__gpcLoaded = true;
+// Correctif 2026-12-10 : l'ancienne garde « if (window.__gpcLoaded) return » gardait l'ancien code dans les onglets
+// déjà ouverts (après mise à jour ou rechargement de l'extension) : les cases apprises ne se remplissaient plus.
+// Le code est maintenant redéfini à chaque injection (il ne garde aucun état hormis le mode apprentissage).
+window.__gpcLoaded = '2026-12-10';
 
 const N = (s) => String(s || '')
   .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -13,6 +15,9 @@ const N = (s) => String(s || '')
 const KEYS = [
   // --- Deux-roues et antécédents (ajout 2026-12-09, profil AMDM / motards) ---
   ['moisSansAssurance', 'Mois sans assurance', /sans assurance|non assure|interruption d assurance|periode sans/],
+  ['sinistresMotoResp', 'Sinistres responsables deux-roues', /sinistre.*respons.*(moto|2 roues|deux roues|cyclo|scooter)|(moto|2 roues|deux roues).*sinistre.*respons/],
+  ['sinistresMoto', 'Sinistres deux-roues', /sinistre.*(moto|2 roues|deux roues|cyclo|scooter)|(moto|2 roues|deux roues).*sinistre/],
+  ['sinistresAutoResp', 'Sinistres responsables auto', /sinistre.*respons/],
   ['resilieParAssureur', 'Résilié par un assureur', /resili\w* (par|a l initiative)|resiliation (par|a l initiative|pour non paiement|pour sinistre)|resilie par/],
   ['alcoolPermis', 'Alcoolémie / suspension de permis', /alcool|stupefiant|suspension|annulation de permis|retrait de permis|condamnation/],
   ['permisCategorie', 'Catégorie de permis', /categorie (de |du )?permis|type de permis|permis (detenu|obtenu)/],
@@ -114,6 +119,9 @@ function prepare(f) {
   if (!v.bonusMalus && v.bonusMoto) v.bonusMalus = v.bonusMoto;
   if (!v.moisAssure36 && v.experienceMotoMois) v.moisAssure36 = v.experienceMotoMois;
   if (!v.moisSansAssurance) v.moisSansAssurance = v.moisSansAssurance2R || v.moisSansAssuranceAuto;
+  // Sinistres : nombre responsable = 0 si le total est 0 ; auto = champ historique sinistres36
+  if (!v.sinistresMotoResp && String(v.sinistresMoto) === '0') v.sinistresMotoResp = '0';
+  if (!v.sinistresAutoResp && String(v.sinistres36) === '0') v.sinistresAutoResp = '0';
   // Habitation / pro : clés communes (ajout 2026-12-09)
   if (!v.valeurContenu) v.valeurContenu = v.proValeurContenu || v.habValeurMobilier;
   if (!v.habStatut && v.proStatutLocaux) v.habStatut = v.proStatutLocaux;
@@ -335,9 +343,20 @@ window.__gpcFill = async () => {
   SITE_SYN = conf.synonymes || {};
   const done = new Set(); let filled = 0, unknown = 0; const radiosDone = new Set();
   // 1) cases réglées pour ce site
+  const parLibelle = {};
   for (const [sel, key] of Object.entries(conf.champs)) {
+    if (sel.startsWith('@label:')) { parLibelle[sel.slice(7)] = key; continue; }
     let els = []; try { els = Array.from(document.querySelectorAll(sel)); } catch (e) {}
     for (const el of els) { if (fillOne(el, key, f, conf.dates, true)) { mark(el, true); filled++; } done.add(el); if (el.type === 'radio') radiosDone.add(el.name); }
+  }
+  // 1 ter) cases apprises retrouvées par leur libellé (quand le site change ses identifiants)
+  if (Object.keys(parLibelle).length) {
+    for (const el of Array.from(document.querySelectorAll('input, select, textarea'))) {
+      if (done.has(el) || !visible(el)) continue;
+      const key = parLibelle[describeTiers(el)[0]]; if (!key) continue;
+      done.add(el); if (el.type === 'radio') radiosDone.add(el.name);
+      if (fillOne(el, key, f, conf.dates, true)) { mark(el, true); filled++; }
+    }
   }
   // 1 bis) séquences : cases au même libellé répétées (ex. AMDM : « Années / Mois » moto puis auto).
   //        La n-ième case trouvée (ordre de la page) reçoit la n-ième clé de la liste.
@@ -446,7 +465,7 @@ window.__gpcLearn = () => {
   if (window.__gpcLearning) return; window.__gpcLearning = true;
   const bar = document.createElement('div');
   bar.style.cssText = 'position:fixed;z-index:2147483647;top:0;left:0;right:0;background:#2563eb;color:#fff;padding:8px 14px;font:13px Segoe UI,Arial;text-align:center';
-  bar.textContent = 'GPC — Apprentissage : cliquez sur une case du formulaire, puis choisissez la donnée de la fiche. Échap pour terminer.';
+  bar.textContent = 'GPC — Apprentissage : cliquez une case, choisissez la donnée : elle est ENREGISTRÉE aussitôt. Continuez avec les autres cases. Échap = terminer (rien n\'est annulé).';
   if (window === window.top) document.documentElement.appendChild(bar);
   let picker = null;
   const stop = () => { window.__gpcLearning = false; bar.remove(); picker && picker.remove(); document.removeEventListener('click', onClick, true); document.removeEventListener('keydown', onKey, true); };
@@ -472,11 +491,13 @@ window.__gpcLearn = () => {
       const learned = st.learned || {}; const host = location.hostname.replace(/^www\./, '');
       learned[host] = learned[host] || {};
       const sel = selectorFor(el);
-      if (key === '__ignore') delete learned[host][sel]; else learned[host][sel] = key;
+      const lab = describeTiers(el)[0];
+      if (key === '__ignore') { delete learned[host][sel]; if (lab) delete learned[host]['@label:' + lab]; }
+      else { learned[host][sel] = key; if (lab && lab.length > 2) learned[host]['@label:' + lab] = key; }
       await chrome.storage.local.set({ learned });
       if (key !== '__ignore' && st.fiche && fillOne(el, key, prepare(st.fiche), null, true)) mark(el, true);
       picker.remove(); picker = null;
-      toastPage(key === '__ignore' ? 'GPC : case ignorée.' : `GPC : case retenue pour ce site → ${KEY_LABEL[key] || key}`);
+      toastPage(key === '__ignore' ? 'GPC : case ignorée.' : `GPC : case ENREGISTRÉE pour ce site → ${KEY_LABEL[key] || key}. Cliquez la suivante, ou Échap pour terminer.`);
     };
   };
   document.addEventListener('click', onClick, true);

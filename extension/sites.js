@@ -105,9 +105,12 @@ window.GPC_SITES = {
   'amdm.pro': {
     nom: 'AMDM (Courtier du Motard)',
     sequences: [
-      { motif: /\bannees?\b|\bans\b/, sauf: /naissance|permis|circulation|effet|achat|date/, cles: ['expMotoAnnees', 'expAutoAnnees'] },
-      { motif: /\bmois\b/, sauf: /naissance|permis|circulation|effet|achat|date/, cles: ['expMotoMois', 'expAutoMois'] },
-      { motif: /bonus|malus|coefficient|\bcrm\b/, cles: ['bonusMoto', 'bonusAuto'] }
+      { motif: /\bannees?\b|\bans\b/, sauf: /naissance|permis|circulation|effet|achat|date|sinistre/, cles: ['expMotoAnnees', 'expAutoAnnees'] },
+      { motif: /\bmois\b/, sauf: /naissance|permis|circulation|effet|achat|date|sinistre/, cles: ['expMotoMois', 'expAutoMois'] },
+      { motif: /bonus|malus|coefficient|\bcrm\b/, cles: ['bonusMoto', 'bonusAuto'] },
+      // « Nombre sinistre responsable (24 mois) » : bloc moto puis bloc auto
+      { motif: /sinistre.*respons/, cles: ['sinistresMotoResp', 'sinistresAutoResp'] },
+      { motif: /sinistre/, sauf: /respons/, cles: ['sinistresMoto', 'sinistres36'] }
     ],
     synonymes: {
       'moto': ['moto', 'motocyclette', '2 roues', 'deux roues', 'mtl'],
