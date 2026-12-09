@@ -15,6 +15,8 @@ const N = (s) => String(s || '')
 const KEYS = [
   // --- Deux-roues et antécédents (ajout 2026-12-09, profil AMDM / motards) ---
   ['moisSansAssurance', 'Mois sans assurance', /sans assurance|non assure|interruption d assurance|periode sans/],
+  ['dateDernierSinistreMoto', 'Date dernier sinistre deux-roues', /(date|dernier).*sinistre.*(moto|2 roues|deux roues|cyclo|scooter)|(moto|2 roues|deux roues).*(date|dernier).*sinistre/],
+  ['dateDernierSinistreAuto', 'Date dernier sinistre auto', /date.*(dernier )?sinistre|dernier sinistre/],
   ['sinistresMotoResp', 'Sinistres responsables deux-roues', /sinistre.*respons.*(moto|2 roues|deux roues|cyclo|scooter)|(moto|2 roues|deux roues).*sinistre.*respons/],
   ['sinistresMoto', 'Sinistres deux-roues', /sinistre.*(moto|2 roues|deux roues|cyclo|scooter)|(moto|2 roues|deux roues).*sinistre/],
   ['sinistresAutoResp', 'Sinistres responsables auto', /sinistre.*respons/],
@@ -89,7 +91,7 @@ const KEY_LABEL = Object.fromEntries([...KEYS.map(k => [k[0], k[1]]), ...EXTRA_K
 const AUTOCOMPLETE = { 'given-name': 'prenom', 'family-name': 'nom', 'bday': 'dateNaissance', 'postal-code': 'cp',
   'address-level2': 'ville', 'street-address': 'adresse', 'address-line1': 'adresse', 'tel': 'tel', 'tel-national': 'tel',
   'email': 'email', 'honorific-prefix': 'civilite', 'organization': 'nom', 'name': 'nomComplet' };
-const DATE_KEYS = new Set(['dateNaissance', 'datePermis', 'vehMEC', 'vehDateAchat', 'dateEffetSouhaitee', 'dateCreation', 'echeanceActuelle', 'datePermisMoto']);
+const DATE_KEYS = new Set(['dateNaissance', 'datePermis', 'vehMEC', 'vehDateAchat', 'dateEffetSouhaitee', 'dateCreation', 'echeanceActuelle', 'datePermisMoto', 'dateDernierSinistreMoto', 'dateDernierSinistreAuto']);
 
 // ---------- Synonymes pour les listes déroulantes / boutons radio ----------
 const SYN = {
@@ -342,28 +344,7 @@ window.__gpcFill = async () => {
   const conf = siteConf(st.learned || {});
   SITE_SYN = conf.synonymes || {};
   const done = new Set(); let filled = 0, unknown = 0; const radiosDone = new Set();
-  // 1) cases réglées pour ce site
-  const parLibelle = {}; const manquantes = new Set();
-  for (const [sel, key] of Object.entries(conf.champs)) {
-    if (sel.startsWith('@label:')) { parLibelle[sel.slice(7)] = key; continue; }
-    let els = []; try { els = Array.from(document.querySelectorAll(sel)); } catch (e) {}
-    for (const el of els) {
-      if (fillOne(el, key, f, conf.dates, true)) { mark(el, true); filled++; }
-      else if (!f[key]) { mark(el, false); el.title = 'GPC : donnée absente de la fiche CRM → ' + (KEY_LABEL[key] || key); manquantes.add(KEY_LABEL[key] || key); }
-      done.add(el); if (el.type === 'radio') radiosDone.add(el.name);
-    }
-  }
-  // 1 ter) cases apprises retrouvées par leur libellé (quand le site change ses identifiants)
-  if (Object.keys(parLibelle).length) {
-    for (const el of Array.from(document.querySelectorAll('input, select, textarea'))) {
-      if (done.has(el) || !visible(el)) continue;
-      const key = parLibelle[describeTiers(el)[0]]; if (!key) continue;
-      done.add(el); if (el.type === 'radio') radiosDone.add(el.name);
-      if (fillOne(el, key, f, conf.dates, true)) { mark(el, true); filled++; }
-      else if (!f[key]) { mark(el, false); manquantes.add(KEY_LABEL[key] || key); }
-    }
-  }
-  // 1 bis) séquences : cases au même libellé répétées (ex. AMDM : « Années / Mois » moto puis auto).
+  // 0) séquences du profil (prioritaires sur les cases apprises, qui ne savent pas distinguer deux cases au même libellé) : cases au même libellé répétées (ex. AMDM : « Années / Mois » moto puis auto).
   //        La n-ième case trouvée (ordre de la page) reçoit la n-ième clé de la liste.
   for (const sq of conf.sequences || []) {
     const re = sq.motif instanceof RegExp ? sq.motif : new RegExp(sq.motif);
@@ -379,6 +360,28 @@ window.__gpcFill = async () => {
       done.add(el);
       if (fillOne(el, key, f, conf.dates, true)) { mark(el, true); filled++; } else mark(el, false);
     });
+  }
+  // 1) cases réglées pour ce site
+  const parLibelle = {}; const manquantes = new Set();
+  for (const [sel, key] of Object.entries(conf.champs)) {
+    if (sel.startsWith('@label:')) { parLibelle[sel.slice(7)] = key; continue; }
+    let els = []; try { els = Array.from(document.querySelectorAll(sel)); } catch (e) {}
+    for (const el of els) {
+      if (done.has(el)) continue;
+      if (fillOne(el, key, f, conf.dates, true)) { mark(el, true); filled++; }
+      else if (!f[key]) { mark(el, false); el.title = 'GPC : donnée absente de la fiche CRM → ' + (KEY_LABEL[key] || key); manquantes.add(KEY_LABEL[key] || key); }
+      done.add(el); if (el.type === 'radio') radiosDone.add(el.name);
+    }
+  }
+  // 1 ter) cases apprises retrouvées par leur libellé (quand le site change ses identifiants)
+  if (Object.keys(parLibelle).length) {
+    for (const el of Array.from(document.querySelectorAll('input, select, textarea'))) {
+      if (done.has(el) || !visible(el)) continue;
+      const key = parLibelle[describeTiers(el)[0]]; if (!key) continue;
+      done.add(el); if (el.type === 'radio') radiosDone.add(el.name);
+      if (fillOne(el, key, f, conf.dates, true)) { mark(el, true); filled++; }
+      else if (!f[key]) { mark(el, false); manquantes.add(KEY_LABEL[key] || key); }
+    }
   }
   // 2) reconnaissance automatique
   const els = Array.from(document.querySelectorAll('input, select, textarea')).filter(el => !done.has(el) && visible(el));

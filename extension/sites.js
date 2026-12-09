@@ -110,7 +110,8 @@ window.GPC_SITES = {
       { motif: /bonus|malus|coefficient|\bcrm\b/, cles: ['bonusMoto', 'bonusAuto'] },
       // « Nombre sinistre responsable (24 mois) » : bloc moto puis bloc auto
       { motif: /sinistre.*respons/, cles: ['sinistresMotoResp', 'sinistresAutoResp'] },
-      { motif: /sinistre/, sauf: /respons/, cles: ['sinistresMoto', 'sinistres36'] }
+      { motif: /sinistre/, sauf: /respons|date|dernier/, cles: ['sinistresMoto', 'sinistres36'] },
+      { motif: /date.*sinistre|dernier sinistre/, cles: ['dateDernierSinistreMoto', 'dateDernierSinistreAuto'] }
     ],
     synonymes: {
       'moto': ['moto', 'motocyclette', '2 roues', 'deux roues', 'mtl'],
