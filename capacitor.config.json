@@ -1,10 +1,11 @@
-{
+﻿{
   "appId": "fr.gpc.assistantia",
   "appName": "Assistant IA",
-  "webDir": "www",
+  "webDir": "www/assistant",
   "plugins": {
     "CapacitorHttp": {
       "enabled": true
     }
   }
 }
+
