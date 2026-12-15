@@ -244,7 +244,16 @@ function addMsg(role, text, by, att) {
       d.prepend(box);
     }
     if (by) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = by;
-      if (role !== 'user') { const b = document.createElement('button'); b.className = 'say'; b.textContent = T('listen'); b.onclick = () => speak(text); t.appendChild(b); }
+      if (role !== 'user') {
+        const b = document.createElement('button'); b.className = 'say'; b.textContent = T('listen'); b.onclick = () => speak(text); t.appendChild(b);
+        const g = document.createElement('button'); g.className = 'say'; g.textContent = '✉️';
+        g.title = 'Envoyer ce texte par Gmail (ouvre un brouillon Gmail)';
+        g.onclick = () => {
+          const corps = String(stripGen(text)).slice(0, 1500);
+          window.open('https://mail.google.com/mail/?view=cm&fs=1&body=' + encodeURIComponent(corps), '_blank', 'noopener');
+        };
+        t.appendChild(g);
+      }
       d.appendChild(t); }
   }
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
